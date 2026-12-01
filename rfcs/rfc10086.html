@@ -1,0 +1,3532 @@
+<!DOCTYPE html>
+<html lang="en" class="RFC">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>RFC 10086: Adaptive Subscription to YANG Notifications</title>
+<meta content="Qin Wu" name="author">
+<meta content="Peng Liu" name="author">
+<meta content="Qiufang Ma" name="author">
+<meta content="Wei Wang" name="author">
+<meta content="Zhixiong Niu" name="author">
+<meta content="
+       This document defines an experimental mechanism and its companion
+      YANG data model to enable adaptive subscriptions to YANG notifications.
+      The publisher can dynamically adjust the periodic update interval based
+      on the evaluation of preconfigured conditions (e.g., thresholds or
+      expressions). This allows for finer-grained telemetry by increasing
+      update frequency when certain criteria are met and reducing it
+      otherwise. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="adaptive subscription" name="keyword">
+<meta content="telemetry" name="keyword">
+<meta content="YANG-Push" name="keyword">
+<meta content="10086" name="rfc.number">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.9.0
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.13.6
+    pycountry 26.2.16
+    PyYAML 6.0.3
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
+-->
+<link href="rfc10086.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<link href="https://datatracker.ietf.org/doc/draft-ietf-netconf-adaptive-subscription-18" rel="prev">
+  <link href="https://dx.doi.org/10.17487/rfc10086" rel="alternate">
+  <link href="urn:issn:2070-1721" rel="alternate">
+  </head>
+<body class="xml2rfc">
+<script src="https://www.rfc-editor.org/js/metadata.min.js"></script>
+<table class="ears">
+<thead><tr>
+<td class="left">RFC 10086</td>
+<td class="center">Adaptive Subscription</td>
+<td class="right">November 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Wu, et al.</td>
+<td class="center">Experimental</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-stream">Stream:</dt>
+<dd class="stream">Internet Engineering Task Force (IETF)</dd>
+<dt class="label-rfc">RFC:</dt>
+<dd class="rfc"><a href="https://www.rfc-editor.org/rfc/rfc10086" class="eref">10086</a></dd>
+<dt class="label-category">Category:</dt>
+<dd class="category">Experimental</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-11" class="published">November 2026</time>
+    </dd>
+<dt class="label-issn">ISSN:</dt>
+<dd class="issn">2070-1721</dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">Q. Wu</div>
+<div class="org">Huawei</div>
+</div>
+<div class="author">
+      <div class="author-name">P. Liu</div>
+<div class="org">China Mobile</div>
+</div>
+<div class="author">
+      <div class="author-name">Q. Ma</div>
+<div class="org">Huawei</div>
+</div>
+<div class="author">
+      <div class="author-name">W. Wang</div>
+<div class="org">China Telecom</div>
+</div>
+<div class="author">
+      <div class="author-name">Z. Niu</div>
+<div class="org">Microsoft</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="rfcnum">RFC 10086</h1>
+<h1 id="title">Adaptive Subscription to YANG Notifications</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This document defines an experimental mechanism and its companion
+      YANG data model to enable adaptive subscriptions to YANG notifications.
+      The publisher can dynamically adjust the periodic update interval based
+      on the evaluation of preconfigured conditions (e.g., thresholds or
+      expressions). This allows for finer-grained telemetry by increasing
+      update frequency when certain criteria are met and reducing it
+      otherwise.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+            This document is not an Internet Standards Track specification; it is
+            published for examination, experimental implementation, and
+            evaluation.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+            This document defines an Experimental Protocol for the Internet
+            community.  This document is a product of the Internet Engineering
+            Task Force (IETF).  It represents the consensus of the IETF community.
+            It has received public review and has been approved for publication
+            by the Internet Engineering Steering Group (IESG).  Not all documents
+            approved by the IESG are candidates for any level of Internet
+            Standard; see Section 2 of RFC 7841.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+            Information about the current status of this document, any
+            errata, and how to provide feedback on it may be obtained at
+            <span><a href="https://www.rfc-editor.org/info/rfc10086">https://www.rfc-editor.org/info/rfc10086</a></span>.<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-experimental-considerations" class="internal xref">Experimental Considerations</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-solution-overview" class="internal xref">Solution Overview</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-adaptive-subscription-param" class="internal xref">Adaptive Subscription Parameters</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2">
+                <p id="section-toc.1-1.2.2.2.1"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-rpc-failures" class="internal xref">RPC Failures</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.3">
+                <p id="section-toc.1-1.2.2.3.1"><a href="#section-2.3" class="auto internal xref">2.3</a>.  <a href="#name-subscription-state-change-n" class="internal xref">Subscription State Change Notifications</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.4">
+                <p id="section-toc.1-1.2.2.4.1"><a href="#section-2.4" class="auto internal xref">2.4</a>.  <a href="#name-notifications-for-adaptive-" class="internal xref">Notifications for Adaptive Subscribed Content</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-adaptive-subscription-data-" class="internal xref">Adaptive Subscription Data Model</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-yang-tree-diagram" class="internal xref">YANG Tree Diagram</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-the-ietf-adaptive-subscript" class="internal xref">The "ietf-adaptive-subscription" Module</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-ietf-xml-registry" class="internal xref">IETF XML Registry</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-yang-module-names-registry" class="internal xref">YANG Module Names Registry</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-xpath-complexity-evaluation" class="internal xref">XPath Complexity Evaluation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-threshold-selection-for-xpa" class="internal xref">Threshold Selection for XPath Evaluation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-deployment-and-monitoring-c" class="internal xref">Deployment and Monitoring Considerations</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-use-cases" class="internal xref">Use Cases</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-wireless-network-performanc" class="internal xref">Wireless Network Performance Monitoring</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-reducing-impact-on-high-cpu" class="internal xref">Reducing Impact on High-CPU Utilization</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-example-yang-module" class="internal xref">Example YANG Module</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#appendix-B.1" class="auto internal xref">B.1</a>.  <a href="#name-example-wifi-network-diagno" class="internal xref">"example-wifi-network-diagnostic" YANG Module</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-adaptive-subscription-and-n" class="internal xref">Adaptive Subscription and Notification Example</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#appendix-C.1" class="auto internal xref">C.1</a>.  <a href="#name-configured-subscription-exa" class="internal xref">Configured Subscription Example</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2">
+                <p id="section-toc.1-1.10.2.2.1"><a href="#appendix-C.2" class="auto internal xref">C.2</a>.  <a href="#name-dynamic-subscription-exampl" class="internal xref">Dynamic Subscription Example</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.3">
+                <p id="section-toc.1-1.10.2.3.1"><a href="#appendix-C.3" class="auto internal xref">C.3</a>.  <a href="#name-error-response-examples" class="internal xref">Error Response Examples</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.3.2.1">
+                    <p id="section-toc.1-1.10.2.3.2.1.1"><a href="#appendix-C.3.1" class="auto internal xref">C.3.1</a>.  <a href="#name-xpath-evaluation-unsupporte" class="internal xref">"xpath-evaluation-unsupported" Error Response Example</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.3.2.2">
+                    <p id="section-toc.1-1.10.2.3.2.2.1"><a href="#appendix-C.3.2" class="auto internal xref">C.3.2</a>.  <a href="#name-evaluation-interval-unsuppo" class="internal xref">"evaluation-interval-unsupported" Error Response Example</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.4">
+                <p id="section-toc.1-1.10.2.4.1"><a href="#appendix-C.4" class="auto internal xref">C.4</a>.  <a href="#name-adaptive-period-update-noti" class="internal xref">"adaptive-period-update" Notification Example</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-contributors" class="internal xref">Contributors</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-F" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">YANG-Push subscriptions <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span> allow subscriber
+      applications to request a continuous customized stream of updates from a
+      YANG datastore without needing to poll. It defines a mechanism called
+      an "update trigger" to determine when an update record needs to be generated.
+      Two types of subscriptions are introduced in <span><a href="https://rfc-editor.org/rfc/rfc8641#section-3.1" class="relref">Section 3.1</a> of [<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>, distinguished by how updates are
+      triggered: periodic and on-change.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-2.1">
+          <p id="section-1-2.1.1">Periodic subscription allows subscribed data to be streamed to
+          the destination at a configured fixed time interval.<a href="#section-1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-2.2">
+          <p id="section-1-2.2.1">On-change subscription allows updates to be triggered whenever a
+          change in the subscribed information is detected.<a href="#section-1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-3">However, in some deployments involving an increased data-collection
+      rate or on-change subscription to push updates that change more
+      frequently than the receiver can effectively process, it becomes more
+      likely that both the receiver and the publisher could be temporarily
+      overwhelmed with a burst of streamed data, and network and computation
+      resources could be excessively consumed. Therefore, it may be expensive
+      to continuously monitor operational data at a high collection rate, and
+      on-change subscriptions are only suitable for data that changes
+      infrequently and may not be supported by all implementations or every
+      data object. Conversely, if a stream of data is collected at a lower
+      rate or some low-priority data is allowed to be dropped, insufficient
+      data might not be able to detect and diagnose service problems.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">A client might choose to monitor the operational state and send a
+      request to modify the data-collection rate on the server (also referred
+      to as the "publisher") as needed. But, how often the client evaluates if
+      the modification of the data-collection rate is required highly depends
+      on the current collection rate; collecting a stream of data at a low
+      rate prevents the subscriber from capturing sufficient data for timely
+      decision-making.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">This document defines an experimental mechanism and its companion
+      YANG data model to enable adaptive subscription to YANG notifications.
+      Servers can be configured with multiple different time periods and
+      corresponding period update conditions that allow servers/publishers to
+      automatically switch to different time periods according to the
+      network-condition changes without the interaction with the client for
+      policy-update instructions. Applying adaptive subscription allows
+      publishers to adjust the subscription period dynamically based on
+      predefined thresholds for finer-grained network telemetry data sent to
+      receivers.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<section id="section-1.1">
+        <h3 id="name-terminology">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
+        </h3>
+<p id="section-1.1-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>",
+        "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>",
+        "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+        "<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be
+        interpreted as described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span>
+        when, and only when, they appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<p id="section-1.1-2">The following terms are defined in <span>[<a href="#RFC5277" class="cite xref">RFC5277</a>]</span>, <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>, <span>[<a href="#RFC8342" class="cite xref">RFC8342</a>]</span>, <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span>, and <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>; they are not redefined
+        here:<a href="#section-1.1-2" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="section-1.1-3.1">
+            <p id="section-1.1-3.1.1">Event<a href="#section-1.1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.2">
+            <p id="section-1.1-3.2.1">Client<a href="#section-1.1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.3">
+            <p id="section-1.1-3.3.1">Server<a href="#section-1.1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.4">
+            <p id="section-1.1-3.4.1">Configuration<a href="#section-1.1-3.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.5">
+            <p id="section-1.1-3.5.1">Configured subscription<a href="#section-1.1-3.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.6">
+            <p id="section-1.1-3.6.1">Configuration datastore<a href="#section-1.1-3.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.7">
+            <p id="section-1.1-3.7.1">Notification message<a href="#section-1.1-3.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.8">
+            <p id="section-1.1-3.8.1">Publisher<a href="#section-1.1-3.8.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.9">
+            <p id="section-1.1-3.9.1">Receiver<a href="#section-1.1-3.9.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.10">
+            <p id="section-1.1-3.10.1">Subscriber<a href="#section-1.1-3.10.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.11">
+            <p id="section-1.1-3.11.1">Subscription<a href="#section-1.1-3.11.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.12">
+            <p id="section-1.1-3.12.1">On-change subscription<a href="#section-1.1-3.12.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.13">
+            <p id="section-1.1-3.13.1">Periodic subscription<a href="#section-1.1-3.13.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.14">
+            <p id="section-1.1-3.14.1">Selection filter<a href="#section-1.1-3.14.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.15">
+            <p id="section-1.1-3.15.1">Datastore node<a href="#section-1.1-3.15.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.16">
+            <p id="section-1.1-3.16.1">Update trigger<a href="#section-1.1-3.16.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="compact" id="section-1.1-3.17">
+            <p id="section-1.1-3.17.1">Update record<a href="#section-1.1-3.17.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-1.1-4">This document defines the following term:<a href="#section-1.1-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-1.1-5">
+          <dt id="section-1.1-5.1">Adaptive subscription:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-5.2">A subscription that specifies the policy on
+            subscription period updates on the servers when the
+            subscription is initialized and allows servers or publishers to
+            automatically switch to different time periods according to
+            network-condition changes without interacting with the client for
+            update policy instructions. This mechanism also requires the
+            client to handle varying update time periods and potential
+            increases in update volume resulting from interval switches.<a href="#section-1.1-5.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+<section id="section-1.2">
+        <h3 id="name-experimental-considerations">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-experimental-considerations" class="section-name selfRef">Experimental Considerations</a>
+        </h3>
+<p id="section-1.2-1">The YANG data model and associated mechanism detailed in this
+        document are designated as experimental.  The experiment aims to explore:<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1.2-2.1">the use of XML Path Language (XPath) condition expressions, as defined in the
+    "eval-expression" parameter, to determine the time period at
+    which updates are reported;<a href="#section-1.2-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-1.2-2.2">
+    the selection of the "eval-interval" parameter to optimally
+    balance detection effectiveness against system resource overhead;
+    and<a href="#section-1.2-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-1.2-2.3">
+    how server resource availability impacts this balance.<a href="#section-1.2-2.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-1.2-3">RPC failures specified in <a href="#errors" class="auto internal xref">Section 2.2</a> prevent
+        unspecified failures when the server cannot satisfy the adaptive
+        subscription request. They may serve as safeguards against unstable
+        behaviors or unpredictable states, thereby easing troubleshooting for
+        operators.<a href="#section-1.2-3" class="pilcrow">¶</a></p>
+<p id="section-1.2-4">Moreover, the deployment also needs to assess whether the client
+        can effectively handle varying time periods and potential
+        increases in update volume resulting from adaptive interval switches,
+        including client-side buffer management, processing overhead, and
+        behavior when experiencing sudden bursts of updates.<a href="#section-1.2-4" class="pilcrow">¶</a></p>
+<p id="section-1.2-5">Additional implementations would be necessary in the future to
+        assess the scalability, stability, and effectiveness of the proposed
+        solution in this document. Parties participating
+        in this experiment are encouraged to publish experimental results within one year
+        of the publication of this document. The absence of published results
+        after this period will be one factor considered by the community in
+        assessing the interest level and maturity of the approach.
+        Experimental results and feedback for the experiment should
+        include:<a href="#section-1.2-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1.2-6.1">
+            <p id="section-1.2-6.1.1">Stability under high-frequency state change scenarios (e.g.,
+            interface flapping).<a href="#section-1.2-6.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-6.2">
+            <p id="section-1.2-6.2.1">Scalability across diverse network scales and a description of
+            these network scales.<a href="#section-1.2-6.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-6.3">
+            <p id="section-1.2-6.3.1">Operational impact on system resources.<a href="#section-1.2-6.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-6.4">
+            <p id="section-1.2-6.4.1">Operational impact on a client's ability to handle dynamically
+            changing update intervals, including its resource consumption.<a href="#section-1.2-6.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-6.5">
+            <p id="section-1.2-6.5.1">Telemetry data transmission savings achieved through adaptive
+            subscription compared with periodic subscription.<a href="#section-1.2-6.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-6.6">
+            <p id="section-1.2-6.6.1">Refinements to operational considerations and guidance based on
+            experimental results and real-world deployment experience.<a href="#section-1.2-6.6.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</section>
+</div>
+<section id="section-2">
+      <h2 id="name-solution-overview">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-solution-overview" class="section-name selfRef">Solution Overview</a>
+      </h2>
+<div id="model">
+<section id="section-2.1">
+        <h3 id="name-adaptive-subscription-param">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-adaptive-subscription-param" class="section-name selfRef">Adaptive Subscription Parameters</a>
+        </h3>
+<p id="section-2.1-1">Adaptive subscription can be implemented using either dynamic or
+        configured subscriptions. Regardless of the type of adaptive
+        subscription, triggered updates always occur at the boundaries of
+        specified time intervals when the corresponding trigger condition is
+        evaluated to be satisfied. These boundaries can be calculated from the
+        following parameters:<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2.1-2">
+          <dt id="section-2.1-2.1">"name":</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-2.2">
+            <p id="section-2.1-2.2.1">represents the unique name of each adaptive period.<a href="#section-2.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-2.3">"eval-expression":</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-2.4">
+            <p id="section-2.1-2.4.1">represents a standard XPath evaluation
+            expression (<span><a href="https://rfc-editor.org/rfc/rfc7950#section-6.4" class="relref">Section 6.4</a> of [<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>) that is applied against the targeted data
+            node, which is used to trigger/control the update interval
+            switching within the server. It follows the rules defined in
+            Section 3.4 of <span>[<a href="#XPATH1.0" class="cite xref">XPATH1.0</a>]</span> and contains a comparison
+            of a targeted node instance to the specific threshold in the XPath
+            format. Different from "selection filter", which is defined in <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>, it monitors a specific data node instance
+            change and evaluates the trigger condition associated with the
+            specified threshold value to be "true" or "false" using XPath rules;
+            it does not affect the event/update record output generation from
+            a publisher. The updates are only pushed as the corresponding
+            time period when the XPath expression is evaluated to
+            "true".<a href="#section-2.1-2.4.1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2.4.2">The represented expression defined
+            in "eval-expression" is evaluated in the following XPath
+            context:<a href="#section-2.1-2.4.2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.1-2.4.3.1">
+                <p id="section-2.1-2.4.3.1.1">The set of namespace declarations is the set of prefix and
+                namespace pairs for all YANG modules implemented by the
+                server, where the prefix is the YANG module name and the
+                namespace is as defined by the "namespace" statement in the
+                YANG module.<a href="#section-2.1-2.4.3.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-2.1-2.4.3.2">
+                <p id="section-2.1-2.4.3.2.1">If the leaf is encoded in XML, all namespace declarations
+                in scope on the "eval-expression" leaf element are added to
+                the set of namespace declarations. If a prefix found in the
+                XML is already present in the set of namespace declarations,
+                the namespace in the XML is used.<a href="#section-2.1-2.4.3.2.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-2.1-2.4.3.3">
+                <p id="section-2.1-2.4.3.3.1">The set of variable bindings is empty.<a href="#section-2.1-2.4.3.3.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-2.1-2.4.3.4">
+                <p id="section-2.1-2.4.3.4.1">The function library is the core function library defined
+                in <span>[<a href="#XPATH1.0" class="cite xref">XPATH1.0</a>]</span> and the functions defined in <span><a href="https://rfc-editor.org/rfc/rfc7950#section-10" class="relref">Section 10</a> of [<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>.<a href="#section-2.1-2.4.3.4.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-2.1-2.4.3.5">
+                <p id="section-2.1-2.4.3.5.1">The context node is the root node in the accessible tree,
+                which is the operational state data in the server.<a href="#section-2.1-2.4.3.5.1" class="pilcrow">¶</a></p>
+</li>
+            </ul>
+<p id="section-2.1-2.4.4">When specified, multiple XPath evaluation criteria inside
+            the "adaptive-periodic" container <span class="bcp14">MUST</span> be mutually exclusive. For the
+            cases where the "eval-expression" parameter refers to multiple
+            list/leaf-list instances, XPath abbreviated syntax can be used to
+            identify a particular instance, e.g., to represent a comparison
+            for a leaf in a list entry:<a href="#section-2.1-2.4.4" class="pilcrow">¶</a></p>
+<div class="lang-xpath sourcecode" id="section-2.1-2.4.5">
+<pre>/if:interfaces/if:interface[if:name="eth0"]/if:in-errors&gt;1000</pre><a href="#section-2.1-2.4.5" class="pilcrow">¶</a>
+</div>
+<p id="section-2.1-2.4.6">The server <span class="bcp14">MUST</span> convert the XPath evaluation expression
+            defined in "eval-expression" to a boolean value and internally
+            apply the "boolean" function defined in Section 4.3 of <span>[<a href="#XPATH1.0" class="cite xref">XPATH1.0</a>]</span> if the evaluated result is not a boolean
+            value. It <span class="bcp14">MUST</span> evaluate to "false" if the target node instance to
+            be compared is deleted. Only if the XPath expression is evaluated
+            to "true" does the publisher switch to the corresponding period
+            with which push updates are reported.<a href="#section-2.1-2.4.6" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-2.5">"eval-interval":</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-2.6">
+            <p id="section-2.1-2.6.1">defines how often the XPath condition
+            expression, as defined in "eval-expression", is evaluated to decide
+            whether to switch to another time period. If an
+            "eval-interval" is not provided, then the "eval-interval" is set
+            with the minimum time interval that the server is able to detect
+            whenever changes to the targeted data node occur. The selection of
+            this minimum time interval is implementation specific and may vary
+            dynamically based on the server's available resources (e.g.,
+            memory, CPU).<a href="#section-2.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-2.7">"period":</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-2.8">
+            <p id="section-2.1-2.8.1">defines the duration between push updates in units
+            of 0.01 seconds. The "period" has the same definition as the
+            "yp:period" for periodic subscription defined in <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>; it must be present with the
+            "eval-expression" parameter so that the update interval can be
+            switched based on trigger conditions indicated by the
+            "eval-expression" parameter.<a href="#section-2.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-2.9">"anchor-time":</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-2.10">
+            <p id="section-2.1-2.10.1">update intervals fall on the points in time that
+            are a multiple of a "period" from an "anchor-time". If an
+            "anchor-time" is not provided, then the "anchor-time" <span class="bcp14">MUST</span> be set
+            with the creation time of the initial update record inside each
+            periodic time frame. The "anchor-time" parameter, together with the
+            "eval-interval" value, specifies when the initial update is to be
+            pushed within each adaptive periodic time frame.<a href="#section-2.1-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-2.1-3">Note that adaptive subscription may not be supported by
+        every YANG datastore node. The solution presented in this document
+        augments the "ietf-notification-capabilities" YANG module defined in
+        <span>[<a href="#RFC9196" class="cite xref">RFC9196</a>]</span> to enable a subscriber to discover adaptive
+        subscription capabilities. A publisher <span class="bcp14">MAY</span> decide to simply reject an
+        adaptive subscription with "adaptive-unsupported" (defined in <a href="#errors" class="auto internal xref">Section 2.2</a>) if the subscription contains selected data nodes
+        for which adaptive subscription is not supported.<a href="#section-2.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="errors">
+<section id="section-2.2">
+        <h3 id="name-rpc-failures">
+<a href="#section-2.2" class="section-number selfRef">2.2. </a><a href="#name-rpc-failures" class="section-name selfRef">RPC Failures</a>
+        </h3>
+<p id="section-2.2-1">RPC error responses from the publisher are used to indicate a
+        rejection of an RPC for any reason. In addition to the RPC failures
+        defined in <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span> and <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>, this
+        document introduces the following RPC errors for the "establish-subscription"
+        and "modify-subscription" RPCs.<a href="#section-2.2-1" class="pilcrow">¶</a></p>
+<div id="tab-rpc-errors">
+<table class="center" id="table-1">
+          <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">establish-subscription</th>
+              <th class="text-left" rowspan="1" colspan="1">modify-subscription</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">adaptive-unsupported</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">xpath-evaluation-unsupported</td>
+              <td class="text-left" rowspan="1" colspan="1">xpath-evaluation-unsupported</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">evaluation-interval-unsupported</td>
+              <td class="text-left" rowspan="1" colspan="1">evaluation-interval-unsupported</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">multi-xpath-criteria-conflict</td>
+              <td class="text-left" rowspan="1" colspan="1">multi-xpath-criteria-conflict</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+<p id="section-2.2-3">The "adaptive-unsupported" RPC error is used to indicate that the
+        adaptive subscription is not supported for the targeted set of data
+        nodes that are selected by the filter.<a href="#section-2.2-3" class="pilcrow">¶</a></p>
+<p id="section-2.2-4">The "xpath-evaluation-unsupported" RPC error is used to indicate
+        that a server failed to parse the syntax defined in "eval-expression". The
+        failure can be caused by either a syntax error or some XPath 1.0
+        syntax not supported against the specific data node. The
+        "error-message" should provide further details to help operators
+        identify the exact cause for troubleshooting purposes.<a href="#section-2.2-4" class="pilcrow">¶</a></p>
+<p id="section-2.2-5">The "evaluation-interval-unsupported" RPC error is used to indicate
+        that the requested XPath evaluation interval represented by
+        "eval-interval" is too short. Hints suggesting alternative intervals
+        may be returned as supplementary information.<a href="#section-2.2-5" class="pilcrow">¶</a></p>
+<p id="section-2.2-6">The "multi-xpath-criteria-conflict" RPC error is used to indicate that
+        the multiple XPath evaluation criteria represented by
+        "eval-expression" are evaluated as conflicting, i.e., more than one
+        condition expression may be evaluated to "true" at the same time.<a href="#section-2.2-6" class="pilcrow">¶</a></p>
+<p id="section-2.2-7">Refer to <a href="#failure_example" class="auto internal xref">Appendix C.3</a> for some examples of how
+        the above RPC errors can be returned.<a href="#section-2.2-7" class="pilcrow">¶</a></p>
+<p id="section-2.2-8">Note that existing RPC errors defined in <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span>
+        and <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span> are still supported by this document. For
+        example, if any configured period for adaptive subscription is not
+        supported by the publisher, a "period-unsupported" error response
+        could be used.<a href="#section-2.2-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-2.3">
+        <h3 id="name-subscription-state-change-n">
+<a href="#section-2.3" class="section-number selfRef">2.3. </a><a href="#name-subscription-state-change-n" class="section-name selfRef">Subscription State Change Notifications</a>
+        </h3>
+<p id="section-2.3-1">This document reuses subscription state change notifications and
+        mechanisms from <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span> and <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>.
+        The "subscription-started" and "subscription-modified" notifications have
+        been augmented to include the parameters specific to adaptive subscription.<a href="#section-2.3-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-2.4">
+        <h3 id="name-notifications-for-adaptive-">
+<a href="#section-2.4" class="section-number selfRef">2.4. </a><a href="#name-notifications-for-adaptive-" class="section-name selfRef">Notifications for Adaptive Subscribed Content</a>
+        </h3>
+<p id="section-2.4-1">This document also defines a new subscription state change
+        notification called "adaptive-period-update" to indicate that an
+        adaptive subscription time period has been switched based on its
+        trigger condition. Similar to subscription state change notifications
+        defined in <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span>:<a href="#section-2.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.4-2.1">the adaptive period update
+          notification cannot be dropped or filtered out;<a href="#section-2.4-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.4-2.2">it cannot be stored in
+          replay buffers; and<a href="#section-2.4-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.4-2.3">it is delivered only to impacted receivers of a
+          subscription.<a href="#section-2.4-2.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-2.4-3">The identification of the adaptive update notification
+        is easy to separate from other notification messages using the YANG
+        extension "subscription-state-notification" defined in <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span>. This extension tags a notification as a
+        subscription state change notification.<a href="#section-2.4-3" class="pilcrow">¶</a></p>
+<p id="section-2.4-4">The elements in the "adaptive-period-update" notification
+        include:<a href="#section-2.4-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.4-5.1">
+            <p id="section-2.4-5.1.1">A subscription ID of the subscription for which the update
+            record was generated.<a href="#section-2.4-5.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-2.4-5.2">
+            <p id="section-2.4-5.2.1">A "period" that defines the duration between push updates; the
+            period can be changed based on trigger conditions.<a href="#section-2.4-5.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-2.4-5.3">
+            <p id="section-2.4-5.3.1">A "period-update-time" that refers to the timestamp when the
+            server switched to another time period because the evaluated
+            "eval-expression" result changed.<a href="#section-2.4-5.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-2.4-5.4">
+            <p id="section-2.4-5.4.1">A chunk of data defined as an anydata node <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span> called "satisfied-criteria-data" to include the
+            instance nodes and values specified in "eval-expression" that
+            satisfy the condition and thus trigger the time period
+            switching within the server. This node could be useful for
+            troubleshooting.<a href="#section-2.4-5.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-2.4-5.5">
+            <p id="section-2.4-5.5.1">A selection filter to identify YANG nodes of interest in a
+            datastore. Filter contents are specified via a reference to an
+            existing filter or via an in-line definition for only that
+            subscription based on XPath evaluation criteria (see <span><a href="https://rfc-editor.org/rfc/rfc7950#section-6.4" class="relref">Section 6.4</a> of [<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>). Referenced filters allow
+            an implementation to avoid evaluating filter acceptability during
+            a dynamic subscription request. The "case" statement
+            differentiates the options. Note that filter contents are not
+            affected by the "eval-expression" parameter defined by the update
+            trigger.<a href="#section-2.4-5.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</section>
+<section id="section-3">
+      <h2 id="name-adaptive-subscription-data-">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-adaptive-subscription-data-" class="section-name selfRef">Adaptive Subscription Data Model</a>
+      </h2>
+<p id="section-3-1">This document defines a YANG module named
+      "ietf-adaptive-subscription" that augments the "update-trigger" choice
+      defined in the "ietf-yang-push" module <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span> with
+      subscription configuration parameters that are specific to a
+      subscriber's adaptive subscription.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">In addition to subscription state notifications defined in <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span> and notifications for subscribed content defined in
+      <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>, the "ietf-adaptive-subscription" module also
+      defines the "adaptive-period-update" notification to report the update
+      interval change.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<p id="section-3-3">Additionally, it augments the "ietf-notification-capabilities" module
+      defined in <span>[<a href="#RFC9196" class="cite xref">RFC9196</a>]</span> so that the adaptive subscription
+      capabilities can be discovered beforehand.<a href="#section-3-3" class="pilcrow">¶</a></p>
+<section id="section-3.1">
+        <h3 id="name-yang-tree-diagram">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-yang-tree-diagram" class="section-name selfRef">YANG Tree Diagram</a>
+        </h3>
+<p id="section-3.1-1">The following tree diagram <span>[<a href="#RFC8340" class="cite xref">RFC8340</a>]</span> provides an
+        overview of the data model for "ietf-adaptive-subscription"
+        module.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<div class="breakable lang-yangtree sourcecode" id="section-3.1-2">
+<pre>module: ietf-adaptive-subscription
+  augment /sn:subscriptions/sn:subscription/yp:update-trigger:
+    +--:(adaptive-periodic) {adaptive-subscription}?
+       +--rw adaptive-periodic
+          +--rw periodic* [name]
+             +--rw name               string
+             +--rw eval-expression    yang:xpath1.0
+             +--rw eval-interval?     yp:centiseconds
+             +--rw period             yp:centiseconds
+             +--rw anchor-time?       yang:date-and-time
+  augment /sn:establish-subscription/sn:input/yp:update-trigger:
+    +--:(adaptive-periodic) {adaptive-subscription}?
+       +-- adaptive-periodic
+          +-- periodic* [name]
+             +-- name               string
+             +-- eval-expression    yang:xpath1.0
+             +-- eval-interval?     yp:centiseconds
+             +-- period             yp:centiseconds
+             +-- anchor-time?       yang:date-and-time
+  augment /sn:modify-subscription/sn:input/yp:update-trigger:
+    +--:(adaptive-periodic) {adaptive-subscription}?
+       +-- adaptive-periodic
+          +-- periodic* [name]
+             +-- name               string
+             +-- eval-expression    yang:xpath1.0
+             +-- eval-interval?     yp:centiseconds
+             +-- period             yp:centiseconds
+             +-- anchor-time?       yang:date-and-time
+  augment /sn:subscription-started/yp:update-trigger:
+    +--:(adaptive-periodic) {adaptive-subscription}?
+       +-- adaptive-periodic
+          +-- periodic* [name]
+             +-- name               string
+             +-- eval-expression    yang:xpath1.0
+             +-- eval-interval?     yp:centiseconds
+             +-- period             yp:centiseconds
+             +-- anchor-time?       yang:date-and-time
+  augment /sn:subscription-modified/yp:update-trigger:
+    +--:(adaptive-periodic) {adaptive-subscription}?
+       +-- adaptive-periodic
+          +-- periodic* [name]
+             +-- name               string
+             +-- eval-expression    yang:xpath1.0
+             +-- eval-interval?     yp:centiseconds
+             +-- period             yp:centiseconds
+             +-- anchor-time?       yang:date-and-time
+  augment /sysc:system-capabilities/notc:subscription-capabilities:
+    +--ro adaptive-notifications-supported?   notification-support
+  augment /sysc:system-capabilities/sysc:datastore-capabilities
+            /sysc:per-node-capabilities
+            /notc:subscription-capabilities:
+    +--ro adaptive-notifications-supported?   notification-support
+
+  notifications:
+    +---n adaptive-period-update {adaptive-subscription}?
+       +--ro id?
+       |       sn:subscription-id
+       +--ro period                                  yp:centiseconds
+       +--ro period-update-time?
+       |       yang:date-and-time
+       +--ro satisfied-criteria-data?                &lt;anydata&gt;
+       +--ro datastore                               identityref
+       +--ro (selection-filter)?
+          +--:(by-reference)
+          |  +--ro selection-filter-ref
+          |          selection-filter-ref
+          +--:(within-subscription)
+             +--ro (filter-spec)?
+                +--:(datastore-subtree-filter)
+                |  +--ro datastore-subtree-filter?   &lt;anydata&gt;
+                |          {sn:subtree}?
+                +--:(datastore-xpath-filter)
+                   +--ro datastore-xpath-filter?     yang:xpath1.0
+                           {sn:xpath}?</pre><a href="#section-3.1-2" class="pilcrow">¶</a>
+</div>
+</section>
+<div id="adaptive">
+<section id="section-3.2">
+        <h3 id="name-the-ietf-adaptive-subscript">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-the-ietf-adaptive-subscript" class="section-name selfRef">The "ietf-adaptive-subscription" Module</a>
+        </h3>
+<p id="section-3.2-1">This YANG module imports modules from <span>[<a href="#RFC8639" class="cite xref">RFC8639</a>]</span>, <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span>,
+        <span>[<a href="#RFC9196" class="cite xref">RFC9196</a>]</span>, and <span>[<a href="#RFC9911" class="cite xref">RFC9911</a>]</span>.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<div class="breakable lang-yang sourcecode" id="section-3.2-2">
+<pre>&lt;CODE BEGINS&gt; file "ietf-adaptive-subscription@2026-11-30.yang"
+
+module ietf-adaptive-subscription {
+  yang-version 1.1;
+  namespace "urn:ietf:params:xml:ns:yang:ietf-adaptive-subscription";
+  prefix adaps;
+
+  import ietf-subscribed-notifications {
+    prefix sn;
+    reference
+      "RFC 8639: Subscription to YANG Notifications";
+  }
+  import ietf-yang-push {
+    prefix yp;
+    reference
+      "RFC 8641: Subscription to YANG Notifications for Datastore
+       Updates";
+  }
+  import ietf-yang-types {
+    prefix yang;
+    reference
+      "RFC 9911: Common YANG Data Types";
+  }
+  import ietf-system-capabilities {
+    prefix sysc;
+    reference
+      "RFC 9196: YANG Modules Describing Capabilities for
+       Systems and Datastore Update Notifications";
+  }
+  import ietf-notification-capabilities {
+    prefix notc;
+    reference
+      "RFC 9196: YANG Modules Describing Capabilities for
+       Systems and Datastore Update Notifications";
+  }
+
+  organization
+    "IETF NETCONF (Network Configuration) Working Group";
+  contact
+    "WG Web:   &lt;https://datatracker.ietf.org/wg/netconf/&gt;
+     WG List:  NETCONF &lt;mailto:netconf@ietf.org&gt;
+
+     Author:   Qin Wu
+               &lt;mailto:bill.wu@huawei.com&gt;
+     Author:   Peng Liu
+               &lt;mailto:liupengyjy@chinamobile.com&gt;
+     Author:   Qiufang Ma
+               &lt;mailto:maqiufang1@huawei.com&gt;
+     Author:   Wei Wang
+               &lt;mailto:weiwang94@foxmail.com&gt;
+     Author:   Zhixiong Niu
+               &lt;mailto:Zhixiong.Niu@microsoft.com&gt;";
+  description
+    "This module defines an experimental YANG module that
+     extends YANG-Push to enable the subscriber's adaptive
+     subscriptions to a publisher's event streams with various
+     different time periods to report updates.
+
+     Copyright (c) 2026 IETF Trust and the persons identified
+     as authors of the code.  All rights reserved.
+
+     Redistribution and use in source and binary forms, with
+     or without modification, is permitted pursuant to, and
+     subject to the license terms contained in, the Revised
+     BSD License set forth in Section 4.c of the IETF Trust's
+     Legal Provisions Relating to IETF Documents
+     (https://trustee.ietf.org/license-info).
+
+     All revisions of IETF and IANA published modules can be
+     found at the YANG Parameters registry group
+     (https://www.iana.org/assignments/yang-parameters).
+
+     This version of this YANG module is part of RFC 10086; see
+     the RFC itself for full legal notices.";
+
+  revision 2026-11-30 {
+    description
+      "Initial revision.";
+    reference
+      "RFC 10086: Adaptive Subscription to YANG Notifications";
+  }
+
+  feature adaptive-subscription {
+    description
+      "This feature indicates that adaptive subscriptions are
+       supported.";
+  }
+
+  identity adaptive-unsupported {
+    base sn:establish-subscription-error;
+    description
+      "Adaptive subscription is not supported for the targeted set
+       of objects that are selectable by the filter.";
+  }
+
+  identity xpath-evaluation-unsupported {
+    base sn:establish-subscription-error;
+    base sn:modify-subscription-error;
+    description
+      "Unable to parse the XPath evaluation criteria defined in
+       'eval-expression' because of a syntax error or some XPath
+       1.0 syntax not supported against the specific data node.";
+  }
+
+  identity evaluation-interval-unsupported {
+    base sn:establish-subscription-error;
+    base sn:modify-subscription-error;
+    description
+      "The requested XPath evaluation interval represented by
+       'eval-interval' is too short.  Hints suggesting alternative
+       intervals may be returned as supplementary information.";
+  }
+
+  identity multi-xpath-criteria-conflict {
+    base sn:establish-subscription-error;
+    base sn:modify-subscription-error;
+    description
+      "Multiple XPath evaluation criteria represented by
+       'eval-expression' are evaluated as a conflict.
+       That is, more than one condition expression is
+       evaluated to 'true'.";
+  }
+
+  grouping adaptive-subscription-modifiable {
+    description
+      "This grouping describes the datastore-specific adaptive
+       subscription conditions that can be changed during the
+       lifetime of the subscription.";
+    container adaptive-periodic {
+      description
+        "The publisher is requested to periodically notify the
+         receiver regarding the current values of the datastore
+         as defined by the selection filter.  The publisher supports
+         switching to different time periods adaptively based
+         on predefined condition expressions.";
+      list periodic {
+        key "name";
+        description
+          "A list of adaptive periods that define a push update
+           interval and trigger conditions to switch to the update
+           interval for sending an event record to the subscriber.";
+        leaf name {
+          type string;
+          description
+            "A name that uniquely identifies an adaptive period
+             within the same subscription.";
+        }
+        leaf eval-expression {
+          type yang:xpath1.0;
+          mandatory true;
+          description
+            "A standard XPath evaluation expression that is applied
+             against the targeted data node, which is used to
+             trigger/control the update interval switching within
+             the server.  The updates are only pushed at the
+             corresponding time period when the XPath expression
+             is evaluated to 'true'.
+
+             The expression is evaluated in the following XPath
+             context:
+             -  The set of namespace declarations is the set of
+                prefix and namespace pairs for all YANG modules
+                implemented by the server, where the prefix is the
+                YANG module name and the namespace is as defined by
+                the 'namespace' statement in the YANG module.
+
+             -  If the leaf is encoded in XML, all namespace
+                declarations in scope on the 'eval-expression' leaf
+                element are added to the set of namespace
+                declarations.  If a prefix found in the XML is
+                already present in the set of namespace
+                declarations, the namespace in the XML is used.
+
+             -  The set of variable bindings is empty.
+
+             -  The function library is the core function library
+                defined in XPath 1.0 and the functions defined in
+                Section 10 of RFC 7950.
+
+             -  The context node is the root node in the accessible
+                tree, which is the operational state data in the
+                server.";
+          reference
+            "XML Path Language (XPath) Version 1.0
+             (https://www.w3.org/TR/1999/REC-xpath-19991116)
+             RFC 7950: The YANG 1.1 Data Modeling Language,
+                       Section 10";
+        }
+        leaf eval-interval {
+          type yp:centiseconds;
+          description
+            "How often the XPath condition expression represented
+             by 'eval-expression' is evaluated to decide whether
+             to switch to another time period in units of 0.01
+             seconds.  If this parameter is not provided, it is set
+             with the minimum time interval that the server is able
+             to detect whenever changes to the targeted data node
+             occur.";
+        }
+        leaf period {
+          type yp:centiseconds;
+          mandatory true;
+          description
+            "Duration of time that should occur between periodic
+             push updates in units of 0.01 seconds.";
+        }
+        leaf anchor-time {
+          type yang:date-and-time;
+          description
+            "Designates a timestamp before or after which a series
+             of periodic push updates is determined.  The next
+             update will take place at a point in time that is a
+             multiple of a period from the 'anchor-time'.
+             For example, for an 'anchor-time' that is set for the
+             top of a particular minute and a time period of a
+             minute, updates will be sent at the top of every
+             minute that this subscription is active.";
+        }
+      }
+    }
+  }
+
+  augment "/sn:subscriptions/sn:subscription/yp:update-trigger" {
+    description
+      "This augmentation adds additional subscription parameters
+       that apply specifically to adaptive subscription.";
+    case adaptive-periodic {
+      if-feature "adaptive-subscription";
+      description
+        "The publisher is requested to periodically notify the
+         receiver regarding the current values of the datastore
+         as defined by the selection filter.  The periodicity of
+         these notifications is determined by adaptive criteria.";
+      uses adaptive-subscription-modifiable;
+    }
+  }
+
+  augment "/sn:establish-subscription/sn:input/yp:update-trigger" {
+    description
+      "This augmentation adds additional establish-subscription
+       parameters that apply specifically to datastore updates to
+       RPC input.";
+    case adaptive-periodic {
+      if-feature "adaptive-subscription";
+      description
+        "The publisher is requested to periodically notify the
+         receiver regarding the current values of the datastore
+         as defined by the selection filter.  The periodicity of
+         these notifications is determined by adaptive criteria.";
+      uses adaptive-subscription-modifiable;
+    }
+  }
+
+  augment "/sn:modify-subscription/sn:input/yp:update-trigger" {
+    description
+      "This augmentation adds additional modify-subscription
+       parameters that apply specifically to datastore updates to
+       RPC input.";
+    case adaptive-periodic {
+      if-feature "adaptive-subscription";
+      description
+        "The publisher is requested to periodically notify the
+         receiver regarding the current values of the datastore
+         as defined by the selection filter.  The periodicity of
+         these notifications is determined by adaptive criteria.";
+      uses adaptive-subscription-modifiable;
+    }
+  }
+
+  augment "/sn:subscription-started/yp:update-trigger" {
+    description
+      "This augmentation adds additional adaptive subscription
+       parameters to the notification that a subscription has
+       started.";
+    case adaptive-periodic {
+      if-feature "adaptive-subscription";
+      description
+        "The publisher is requested to periodically notify the
+         receiver regarding the current values of the datastore
+         as defined by the selection filter.  The periodicity of
+         these notifications is determined by adaptive criteria.";
+      uses adaptive-subscription-modifiable;
+    }
+  }
+
+  augment "/sn:subscription-modified/yp:update-trigger" {
+    description
+      "This augmentation adds additional adaptive subscription
+       parameters to the notification that a subscription has been
+       modified.";
+    case adaptive-periodic {
+      if-feature "adaptive-subscription";
+      description
+        "The publisher is requested to periodically notify the
+         receiver regarding the current values of the datastore
+         as defined by the selection filter.  The periodicity of
+         these notifications is determined by adaptive criteria.";
+      uses adaptive-subscription-modifiable;
+    }
+  }
+
+  notification adaptive-period-update {
+    if-feature "adaptive-subscription";
+    sn:subscription-state-notification;
+    description
+      "This notification is sent to indicate that an adaptive
+       subscription time period has been switched based on
+       its trigger condition.";
+    leaf id {
+      type sn:subscription-id;
+      description
+        "This references the subscription that drove the
+         notification to be sent.";
+    }
+    leaf period {
+      type yp:centiseconds;
+      mandatory true;
+      description
+        "New duration of time that should occur between periodic
+         push updates in units of 0.01 seconds.";
+    }
+    leaf period-update-time {
+      type yang:date-and-time;
+      description
+        "The timestamp when the server switched to another time
+         period because the evaluated 'eval-expression' result
+         changed.";
+    }
+    anydata satisfied-criteria-data {
+      description
+        "The corresponding instance nodes and values specified in
+         'eval-expression' that satisfied the condition and thus
+         triggered the update interval switching within the server.";
+    }
+    uses yp:datastore-criteria {
+      refine "selection-filter/within-subscription" {
+        description
+          "Specifies the selection filter and where it originated
+           from.  If the 'selection-filter-ref' is populated, the
+           filter in the subscription came from the 'filters'
+           container.  Otherwise, it is populated in-line as part
+           of the subscription itself.";
+      }
+    }
+  }
+
+  grouping adaptive-subscription-capabilities {
+    description
+      "Capabilities related to adaptive subscription and
+       notification.";
+    typedef notification-support {
+      type bits {
+        bit config-changes {
+          description
+            "The publisher is capable of sending
+             notifications for 'config true' nodes for the
+             relevant scope and subscription type.";
+        }
+        bit state-changes {
+          description
+            "The publisher is capable of sending
+             notifications for 'config false' nodes for the
+             relevant scope and subscription type.";
+        }
+      }
+      description
+        "Type for defining whether 'adaptive' notifications are
+         supported for all data nodes, 'config false' data nodes,
+         'config true' data nodes, or no data nodes.
+
+         The bits config-changes or state-changes have no effect
+         when they are set for a datastore or for a set of nodes
+         that does not contain nodes with the indicated config
+         value.  In those cases, the effect is the same as if no
+         support were declared.  One example of this is indicating
+         support for state-changes for a candidate datastore that
+         has no effect.";
+    }
+
+    leaf adaptive-notifications-supported {
+      type notification-support;
+      description
+        "Specifies whether the publisher is capable of sending
+         'adaptive' notifications for the selected data nodes,
+         including any subtrees that may exist below them.";
+    }
+  }
+
+  augment "/sysc:system-capabilities"
+        + "/notc:subscription-capabilities" {
+    description
+      "Add system-level capabilities of adaptive subscription.";
+    uses adaptive-subscription-capabilities;
+  }
+
+  augment
+    "/sysc:system-capabilities/sysc:datastore-capabilities/"
+  + "sysc:per-node-capabilities/notc:subscription-capabilities" {
+    description
+      "Add node-level capabilities of adaptive subscription.";
+    uses adaptive-subscription-capabilities;
+  }
+}
+
+&lt;CODE ENDS&gt;</pre><a href="#section-3.2-2" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+<section id="section-4">
+      <h2 id="name-iana-considerations">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="xml">
+<section id="section-4.1">
+        <h3 id="name-ietf-xml-registry">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-ietf-xml-registry" class="section-name selfRef">IETF XML Registry</a>
+        </h3>
+<p id="section-4.1-1">IANA has registered the following URI in the "ns"
+        registry within the "IETF XML Registry" registry group <span>[<a href="#RFC3688" class="cite xref">RFC3688</a>]</span>:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlCompact dlParallel" id="section-4.1-2">
+          <dt id="section-4.1-2.1">URI:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-2.2">urn:ietf:params:xml:ns:yang:ietf-adaptive-subscription<a href="#section-4.1-2.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.1-2.3">Registrant Contact:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-2.4">The IESG<a href="#section-4.1-2.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.1-2.5">XML:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-2.6">N/A; the requested URI is an XML namespace.<a href="#section-4.1-2.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="module">
+<section id="section-4.2">
+        <h3 id="name-yang-module-names-registry">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-yang-module-names-registry" class="section-name selfRef">YANG Module Names Registry</a>
+        </h3>
+<p id="section-4.2-1">IANA has registered the following YANG module in the
+        "YANG Module Names" registry <span>[<a href="#RFC6020" class="cite xref">RFC6020</a>]</span>  within the "YANG
+        Parameters" registry group.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlCompact dlParallel" id="section-4.2-2">
+          <dt id="section-4.2-2.1">Name:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.2-2.2">ietf-adaptive-subscription<a href="#section-4.2-2.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.2-2.3">Maintained by IANA?</dt>
+          <dd style="margin-left: 1.5em" id="section-4.2-2.4">N<a href="#section-4.2-2.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.2-2.5">Namespace:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.2-2.6">urn:ietf:params:xml:ns:yang:ietf-adaptive-subscription<a href="#section-4.2-2.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.2-2.7">Prefix:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.2-2.8">adaps<a href="#section-4.2-2.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.2-2.9">Reference:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.2-2.10">RFC 10086<a href="#section-4.2-2.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+<section id="section-5">
+      <h2 id="name-operational-considerations">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<section id="section-5.1">
+        <h3 id="name-xpath-complexity-evaluation">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-xpath-complexity-evaluation" class="section-name selfRef">XPath Complexity Evaluation</a>
+        </h3>
+<p id="section-5.1-1">YANG-Push subscriptions <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span> specify selection
+        filters to identify targeted YANG datastore nodes and/or datastore
+        subtrees for which updates are to be pushed. In addition, they specify
+        update policies that contain conditions that trigger generation and
+        pushing of new update records. To support a subscriber's adaptive
+        subscription defined in this document, the trigger condition also uses
+        similar selection filters to express a standard XPath evaluation
+        criterion that is applied against the targeted data node(s).<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">Care must be taken when using an arbitrary complex XPath evaluation
+        criteria. While well supported by Section 3.4 of <span>[<a href="#XPATH1.0" class="cite xref">XPATH1.0</a>]</span>, it could be error prone, exhaust computational
+        resources, or not be fully implemented by XPath interpreters in real
+        deployments. Some examples are given below for illustration:<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-3.1">
+            <p id="section-5.1-3.1.1">Applying XPath evaluation criteria on any arbitrary "config
+            true" and "config false" data nodes;<a href="#section-5.1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.2">
+            <p id="section-5.1-3.2.1">Including more than one target data node selection and
+            operation (e.g., addition, subtraction, division, and
+            multiplication) within a single XPath evaluation criterion;<a href="#section-5.1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.3">
+            <p id="section-5.1-3.3.1">Targeting any type of node value in the XPath evaluation
+            criterion, e.g., string, int64, uint64, and decimal64 types;<a href="#section-5.1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.4">
+            <p id="section-5.1-3.4.1">Comparing two node-sets within the XPath evaluation
+            criterion;<a href="#section-5.1-3.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.5">
+            <p id="section-5.1-3.5.1">Comparing targeted data of different data types, e.g., one is
+            an integer and the other is a string.<a href="#section-5.1-3.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.1-4">As described in <span><a href="https://rfc-editor.org/rfc/rfc7950#section-6.4" class="relref">Section 6.4</a> of [<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>, numbers in XPath 1.0 are IEEE 754 <span>[<a href="#IEEE754-2019" class="cite xref">IEEE754-2019</a>]</span> double-precision floating-point values; some
+        values of int64, uint64, and decimal64 types cannot be exactly
+        represented in XPath expressions.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1-5">If targeted data to be compared are in different data types, a
+        conversion function is needed to convert different data types into
+        numbers.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+<p id="section-5.1-6">If both objects in XPath evaluation criteria to be compared are
+        node-sets, more computation resources are required, which adds
+        complexity.<a href="#section-5.1-6" class="pilcrow">¶</a></p>
+<p id="section-5.1-7">To reduce these complexities, the following implementation and use
+        principles are <span class="bcp14">RECOMMENDED</span>:<a href="#section-5.1-7" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-8.1">
+            <p id="section-5.1-8.1.1">XPath evaluation criteria are applied against a minimal set of
+            data nodes in the data model. The minimal set of data nodes can be
+            advertised using the "ietf-notification-capabilities" module defined
+            in <span>[<a href="#RFC9196" class="cite xref">RFC9196</a>]</span>;<a href="#section-5.1-8.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-8.2">
+            <p id="section-5.1-8.2.1">Both targets in the XPath evaluation criterion to be compared
+            are in the same data type;<a href="#section-5.1-8.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-8.3">
+            <p id="section-5.1-8.3.1">When comparing a numerical leaf or leaf-list node (e.g.,
+            signed/unsigned integer) against a threshold value, use a constant
+            numeric value in the XPath evaluation criteria.<a href="#section-5.1-8.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.1-9">If a server receives an XPath evaluation criterion with some XPath
+        syntax unsupported against the specific targeted data node, an RPC
+        error with "xpath-evaluation-unsupported" <span class="bcp14">MUST</span> be returned. A
+        mechanism for clients to discover supported XPath capabilities may be
+        considered in the future as an operational enhancement, pending
+        implementation experience gathered from this experiment.<a href="#section-5.1-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5.2">
+        <h3 id="name-threshold-selection-for-xpa">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-threshold-selection-for-xpa" class="section-name selfRef">Threshold Selection for XPath Evaluation</a>
+        </h3>
+<p id="section-5.2-1">Determining the threshold used in an XPath expression criterion can
+        be challenging for subscribers sometimes. Generally, the selection of
+        a threshold should be based on the impact of the targeted node on the
+        monitored service/application and experience from deployments. In
+        extreme cases, setting an excessively high or low threshold may cause
+        adaptive subscription to degenerate to periodic subscription.
+        Sometimes the threshold needs to be adjusted during the lifecycle of
+        an adaptive subscription, depending on factors like historical
+        fluctuation range, how rapidly the targeted value of the node changes,
+        distribution characteristics of the targeted node value, and even the
+        generated volume of telemetry traffic.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5.3">
+        <h3 id="name-deployment-and-monitoring-c">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-deployment-and-monitoring-c" class="section-name selfRef">Deployment and Monitoring Considerations</a>
+        </h3>
+<p id="section-5.3-1">Subscribers are recommended to deploy adaptive subscriptions
+        starting with conservative adaptation parameters (e.g., a minimum
+        supported "eval-interval" value) to observe system behavior. An
+        improperly configured adaptive subscription may lead to operational
+        instability. Care must be taken when designing evaluation expressions.
+        For example, a high volume of "adaptive-period-update" notifications
+        within a short time window is a primary indicator of oscillation or
+        unstable evaluation expressions. Other potential failure scenarios
+        include invalid or unsupported XPath condition expressions, exhausted
+        system resources, and unsupported time periods, all of which could
+        result in RPC errors.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.3-2">To support operational visibility and troubleshooting, the
+        following signals are recommended for monitoring:<a href="#section-5.3-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.3-3.1">
+            <p id="section-5.3-3.1.1">The "adaptive-period-update" notification, indicating that an
+            adaptive subscription time period has been updated.<a href="#section-5.3-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.3-3.2">
+            <p id="section-5.3-3.2.1">Subscription state change notifications, indicating events
+            related to adaptive subscription management have occurred.<a href="#section-5.3-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.3-3.3">
+            <p id="section-5.3-3.3.1">RPC failures, indicating why a specific adaptive subscription
+            could not be created or modified.<a href="#section-5.3-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</section>
+<div id="security">
+<section id="section-6">
+      <h2 id="name-security-considerations">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-6-1">This section is modeled after the template described in <span><a href="https://rfc-editor.org/rfc/rfc9907#section-3.7.1" class="relref">Section 3.7.1</a> of [<a href="#RFC9907" class="cite xref">RFC9907</a>]</span>.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">The "ietf-adaptive-subscription" YANG module defines a data model
+      that is designed to be accessed via YANG-based management protocols,
+      such as the Network Configuration Protocol (NETCONF) <span>[<a href="#RFC6241" class="cite xref">RFC6241</a>]</span> and RESTCONF <span>[<a href="#RFC8040" class="cite xref">RFC8040</a>]</span>.  These YANG-based management protocols (1) have to
+      use a secure transport layer (e.g., SSH <span>[<a href="#RFC4253" class="cite xref">RFC4253</a>]</span>, TLS
+      <span>[<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>, and QUIC <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span>) and (2) have to use mutual authentication
+      (e.g., for SSH, the SSH Authentication Protocol <span>[<a href="#RFC4252" class="cite xref">RFC4252</a>]</span>).<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-3">The Network Configuration Access Control Model (NACM) <span>[<a href="#RFC8341" class="cite xref">RFC8341</a>]</span> provides the means to restrict access for particular
+      NETCONF or RESTCONF users to a preconfigured subset of all available
+      NETCONF or RESTCONF protocol operations and content.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-4">There are a number of data nodes defined in this YANG module that are
+      writable/creatable/deletable (i.e., "config true", which is the
+      default).  All writable data nodes are likely to be reasonably sensitive
+      or vulnerable in some network environments.  Write operations (e.g.,
+      &lt;edit-config&gt;) and delete operations to these data nodes without proper
+      protection or authentication can have a negative effect on network
+      operations.  The following subtrees and data nodes have particular
+      sensitivities/vulnerabilities:<a href="#section-6-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlNewline" id="section-6-5">
+        <dt id="section-6-5.1">"periodic":</dt>
+        <dd style="margin-left: 1.5em" id="section-6-5.2">By modifying this list, an attacker might alter the
+          updates that are being sent in order to confuse a receiver, withhold
+          certain updates to be sent to the receiver, and/or overwhelm a
+          receiver.  For example, an attacker might modify the period with
+          which updates are reported and/or the XPath evaluation expression,
+          resulting in certain updates not being published or a high volume of
+          updates being published to exhaust receiver resources.<a href="#section-6-5.2" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-6-6">Some of the readable data nodes in this YANG module may be considered
+      sensitive or vulnerable in some network environments.  It is thus
+      important to control read access (e.g., via get, get-config, or
+      notification) to these data nodes.  There are no particularly sensitive
+      readable data nodes.<a href="#section-6-6" class="pilcrow">¶</a></p>
+<p id="section-6-7">This YANG module uses groupings from other YANG modules that define
+      nodes that may be considered sensitive or vulnerable in network
+      environments.  Refer to the Security Considerations of <span>[<a href="#RFC8641" class="cite xref">RFC8641</a>]</span> for information as to which nodes may be considered
+      sensitive or vulnerable in network environments.<a href="#section-6-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-7">
+      <h2 id="name-references">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-7.1">
+        <h3 id="name-normative-references">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3688">[RFC3688]</dt>
+        <dd>
+<span class="refAuthor">Mealling, M.</span>, <span class="refTitle">"The IETF XML Registry"</span>, <span class="seriesInfo">BCP 81</span>, <span class="seriesInfo">RFC 3688</span>, <span class="seriesInfo">DOI 10.17487/RFC3688</span>, <time datetime="2004-01" class="refDate">January 2004</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3688">https://www.rfc-editor.org/info/rfc3688</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5277">[RFC5277]</dt>
+        <dd>
+<span class="refAuthor">Chisholm, S.</span> and <span class="refAuthor">H. Trevino</span>, <span class="refTitle">"NETCONF Event Notifications"</span>, <span class="seriesInfo">RFC 5277</span>, <span class="seriesInfo">DOI 10.17487/RFC5277</span>, <time datetime="2008-07" class="refDate">July 2008</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5277">https://www.rfc-editor.org/info/rfc5277</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6020">[RFC6020]</dt>
+        <dd>
+<span class="refAuthor">Bjorklund, M., Ed.</span>, <span class="refTitle">"YANG - A Data Modeling Language for the Network Configuration Protocol (NETCONF)"</span>, <span class="seriesInfo">RFC 6020</span>, <span class="seriesInfo">DOI 10.17487/RFC6020</span>, <time datetime="2010-10" class="refDate">October 2010</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6020">https://www.rfc-editor.org/info/rfc6020</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7950">[RFC7950]</dt>
+        <dd>
+<span class="refAuthor">Bjorklund, M., Ed.</span>, <span class="refTitle">"The YANG 1.1 Data Modeling Language"</span>, <span class="seriesInfo">RFC 7950</span>, <span class="seriesInfo">DOI 10.17487/RFC7950</span>, <time datetime="2016-08" class="refDate">August 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7950">https://www.rfc-editor.org/info/rfc7950</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8341">[RFC8341]</dt>
+        <dd>
+<span class="refAuthor">Bierman, A.</span> and <span class="refAuthor">M. Bjorklund</span>, <span class="refTitle">"Network Configuration Access Control Model"</span>, <span class="seriesInfo">STD 91</span>, <span class="seriesInfo">RFC 8341</span>, <span class="seriesInfo">DOI 10.17487/RFC8341</span>, <time datetime="2018-03" class="refDate">March 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8341">https://www.rfc-editor.org/info/rfc8341</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8342">[RFC8342]</dt>
+        <dd>
+<span class="refAuthor">Bjorklund, M.</span>, <span class="refAuthor">Schoenwaelder, J.</span>, <span class="refAuthor">Shafer, P.</span>, <span class="refAuthor">Watsen, K.</span>, and <span class="refAuthor">R. Wilton</span>, <span class="refTitle">"Network Management Datastore Architecture (NMDA)"</span>, <span class="seriesInfo">RFC 8342</span>, <span class="seriesInfo">DOI 10.17487/RFC8342</span>, <time datetime="2018-03" class="refDate">March 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8342">https://www.rfc-editor.org/info/rfc8342</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8639">[RFC8639]</dt>
+        <dd>
+<span class="refAuthor">Voit, E.</span>, <span class="refAuthor">Clemm, A.</span>, <span class="refAuthor">Gonzalez Prieto, A.</span>, <span class="refAuthor">Nilsen-Nygaard, E.</span>, and <span class="refAuthor">A. Tripathy</span>, <span class="refTitle">"Subscription to YANG Notifications"</span>, <span class="seriesInfo">RFC 8639</span>, <span class="seriesInfo">DOI 10.17487/RFC8639</span>, <time datetime="2019-09" class="refDate">September 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8639">https://www.rfc-editor.org/info/rfc8639</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8641">[RFC8641]</dt>
+        <dd>
+<span class="refAuthor">Clemm, A.</span> and <span class="refAuthor">E. Voit</span>, <span class="refTitle">"Subscription to YANG Notifications for Datastore Updates"</span>, <span class="seriesInfo">RFC 8641</span>, <span class="seriesInfo">DOI 10.17487/RFC8641</span>, <time datetime="2019-09" class="refDate">September 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8641">https://www.rfc-editor.org/info/rfc8641</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9196">[RFC9196]</dt>
+        <dd>
+<span class="refAuthor">Lengyel, B.</span>, <span class="refAuthor">Clemm, A.</span>, and <span class="refAuthor">B. Claise</span>, <span class="refTitle">"YANG Modules Describing Capabilities for Systems and Datastore Update Notifications"</span>, <span class="seriesInfo">RFC 9196</span>, <span class="seriesInfo">DOI 10.17487/RFC9196</span>, <time datetime="2022-02" class="refDate">February 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9196">https://www.rfc-editor.org/info/rfc9196</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9911">[RFC9911]</dt>
+        <dd>
+<span class="refAuthor">Schönwälder, J., Ed.</span>, <span class="refTitle">"Common YANG Data Types"</span>, <span class="seriesInfo">RFC 9911</span>, <span class="seriesInfo">DOI 10.17487/RFC9911</span>, <time datetime="2025-12" class="refDate">December 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9911">https://www.rfc-editor.org/info/rfc9911</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="XPATH1.0">[XPATH1.0]</dt>
+      <dd>
+<span class="refAuthor">Clark, J., Ed.</span> and <span class="refAuthor">S. DeRose, Ed.</span>, <span class="refTitle">"XML Path Language (XPath) Version 1.0"</span>, <span class="refContent">W3C Recommendation</span>, <time datetime="1999-11-16" class="refDate">16 November 1999</time>, <span>&lt;<a href="https://www.w3.org/TR/1999/REC-xpath-19991116/">https://www.w3.org/TR/1999/REC-xpath-19991116/</a>&gt;</span>. <span class="annotation">Latest version available at <span>&lt;<a href="https://www.w3.org/TR/xpath/">https://www.w3.org/TR/xpath/</a>&gt;</span>.</span>
+        </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-7.2">
+        <h3 id="name-informative-references">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="IEEE754-2019">[IEEE754-2019]</dt>
+        <dd>
+<span class="refAuthor">IEEE</span>, <span class="refTitle">"IEEE Standard for Floating-Point Arithmetic"</span>, <span class="seriesInfo">IEEE Std 754-2019</span>, <span class="seriesInfo">DOI 10.1109/IEEESTD.2019.8766229</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://doi.org/10.1109/IEEESTD.2019.8766229">https://doi.org/10.1109/IEEESTD.2019.8766229</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="MATTER">[MATTER]</dt>
+        <dd>
+<span class="refAuthor">CSA</span>, <span class="refTitle">"Matter Specification Version 1.6.1"</span>, <time datetime="2026-09" class="refDate">September 2026</time>, <span>&lt;<a href="https://csa-iot.org/all-solutions/matter/">https://csa-iot.org/all-solutions/matter/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4252">[RFC4252]</dt>
+        <dd>
+<span class="refAuthor">Ylonen, T.</span> and <span class="refAuthor">C. Lonvick, Ed.</span>, <span class="refTitle">"The Secure Shell (SSH) Authentication Protocol"</span>, <span class="seriesInfo">RFC 4252</span>, <span class="seriesInfo">DOI 10.17487/RFC4252</span>, <time datetime="2006-01" class="refDate">January 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4252">https://www.rfc-editor.org/info/rfc4252</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4253">[RFC4253]</dt>
+        <dd>
+<span class="refAuthor">Ylonen, T.</span> and <span class="refAuthor">C. Lonvick, Ed.</span>, <span class="refTitle">"The Secure Shell (SSH) Transport Layer Protocol"</span>, <span class="seriesInfo">RFC 4253</span>, <span class="seriesInfo">DOI 10.17487/RFC4253</span>, <time datetime="2006-01" class="refDate">January 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4253">https://www.rfc-editor.org/info/rfc4253</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6241">[RFC6241]</dt>
+        <dd>
+<span class="refAuthor">Enns, R., Ed.</span>, <span class="refAuthor">Bjorklund, M., Ed.</span>, <span class="refAuthor">Schoenwaelder, J., Ed.</span>, and <span class="refAuthor">A. Bierman, Ed.</span>, <span class="refTitle">"Network Configuration Protocol (NETCONF)"</span>, <span class="seriesInfo">RFC 6241</span>, <span class="seriesInfo">DOI 10.17487/RFC6241</span>, <time datetime="2011-06" class="refDate">June 2011</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6241">https://www.rfc-editor.org/info/rfc6241</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8040">[RFC8040]</dt>
+        <dd>
+<span class="refAuthor">Bierman, A.</span>, <span class="refAuthor">Bjorklund, M.</span>, and <span class="refAuthor">K. Watsen</span>, <span class="refTitle">"RESTCONF Protocol"</span>, <span class="seriesInfo">RFC 8040</span>, <span class="seriesInfo">DOI 10.17487/RFC8040</span>, <time datetime="2017-01" class="refDate">January 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8040">https://www.rfc-editor.org/info/rfc8040</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8340">[RFC8340]</dt>
+        <dd>
+<span class="refAuthor">Bjorklund, M.</span> and <span class="refAuthor">L. Berger, Ed.</span>, <span class="refTitle">"YANG Tree Diagrams"</span>, <span class="seriesInfo">BCP 215</span>, <span class="seriesInfo">RFC 8340</span>, <span class="seriesInfo">DOI 10.17487/RFC8340</span>, <time datetime="2018-03" class="refDate">March 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8340">https://www.rfc-editor.org/info/rfc8340</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8792">[RFC8792]</dt>
+        <dd>
+<span class="refAuthor">Watsen, K.</span>, <span class="refAuthor">Auerswald, E.</span>, <span class="refAuthor">Farrel, A.</span>, and <span class="refAuthor">Q. Wu</span>, <span class="refTitle">"Handling Long Lines in Content of Internet-Drafts and RFCs"</span>, <span class="seriesInfo">RFC 8792</span>, <span class="seriesInfo">DOI 10.17487/RFC8792</span>, <time datetime="2020-06" class="refDate">June 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8792">https://www.rfc-editor.org/info/rfc8792</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9000">[RFC9000]</dt>
+        <dd>
+<span class="refAuthor">Iyengar, J., Ed.</span> and <span class="refAuthor">M. Thomson, Ed.</span>, <span class="refTitle">"QUIC: A UDP-Based Multiplexed and Secure Transport"</span>, <span class="seriesInfo">RFC 9000</span>, <span class="seriesInfo">DOI 10.17487/RFC9000</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9000">https://www.rfc-editor.org/info/rfc9000</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9846">[RFC9846]</dt>
+        <dd>
+<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 9846</span>, <span class="seriesInfo">DOI 10.17487/RFC9846</span>, <time datetime="2026-07" class="refDate">July 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9846">https://www.rfc-editor.org/info/rfc9846</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9907">[RFC9907]</dt>
+      <dd>
+<span class="refAuthor">Bierman, A.</span>, <span class="refAuthor">Boucadair, M., Ed.</span>, and <span class="refAuthor">Q. Wu</span>, <span class="refTitle">"Guidelines for Authors and Reviewers of Documents Containing YANG Data Models"</span>, <span class="seriesInfo">BCP 216</span>, <span class="seriesInfo">RFC 9907</span>, <span class="seriesInfo">DOI 10.17487/RFC9907</span>, <time datetime="2026-03" class="refDate">March 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9907">https://www.rfc-editor.org/info/rfc9907</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<section id="appendix-A">
+      <h2 id="name-use-cases">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-use-cases" class="section-name selfRef">Use Cases</a>
+      </h2>
+<p id="appendix-A-1">The use cases presented in this section are for illustrative
+      purposes.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<section id="appendix-A.1">
+        <h3 id="name-wireless-network-performanc">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-wireless-network-performanc" class="section-name selfRef">Wireless Network Performance Monitoring</a>
+        </h3>
+<p id="appendix-A.1-1">Wireless signal strength is a critical factor in determining the
+        quality and reliability of a wireless network connection. In practical
+        scenarios, when the wireless signal strength drops below a specific
+        threshold, the network may experience issues such as increased
+        latency, packet loss, or even disconnections, which would require more
+        frequent monitoring of network and service performance metrics to
+        detect anomalies in a timely manner. Conversely, when the wireless
+        signal strength exceeds a specific threshold, indicating a stable and
+        strong connection, the data streaming rate can be reduced to a
+        reasonable value to help conserve network bandwidth and computational
+        resources.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-2">To optimize the process, adaptive subscription can be employed.
+        When the wireless signal strength falls below a configured threshold,
+        the subscribed data can be streamed at a higher rate to capture
+        potentially important data and events that might indicate continuous
+        service degeneration or anomalies; while when the wireless signal
+        strength crosses a configured threshold, the subscribed data can be
+        streamed at a lower rate to maintain efficient resource
+        utilization.<a href="#appendix-A.1-2" class="pilcrow">¶</a></p>
+</section>
+<section id="appendix-A.2">
+        <h3 id="name-reducing-impact-on-high-cpu">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-reducing-impact-on-high-cpu" class="section-name selfRef">Reducing Impact on High-CPU Utilization</a>
+        </h3>
+<p id="appendix-A.2-1">Continuous monitoring of some metrics is essential for maintaining
+        network and service health; however, this can place a significant
+        burden on the device's CPU utilization, especially when the device is
+        running resource-intensive tasks and is overloaded. When the CPU
+        utilization on the device exceeds a certain high-level value, it is
+        crucial to manage the network monitoring process in a way that
+        minimizes its impact on overall system performance.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.2-2">In such cases, adaptive subscription can dynamically adjust the
+        time period with which to report streaming updates and help balance
+        monitoring needs with computational demands. When the CPU utilization
+        on the device exceeds a certain high-level value, the subscriber can
+        specify a longer time period for some less critical statistics to
+        make room and save more resources. Conversely, when the CPU
+        utilization falls below a specified threshold, indicating that the device
+        has sufficient idle resources, the subscriber can revert to a shorter
+        time period for streaming data without exhausting the CPU
+        resources at the same time.<a href="#appendix-A.2-2" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="appendix-B">
+      <h2 id="name-example-yang-module">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-example-yang-module" class="section-name selfRef">Example YANG Module</a>
+      </h2>
+<p id="appendix-B-1">This section presents an example YANG module so that <a href="#usage" class="auto internal xref">Appendix C</a> can give examples of how the YANG module defined in
+      <a href="#adaptive" class="auto internal xref">Section 3.2</a> is used to perform adaptive subscription. The
+      example YANG module used in this section represents  Wi-Fi Network
+      Diagnostics data specified in <span>[<a href="#MATTER" class="cite xref">MATTER</a>]</span>, which can be used by
+      a Node to assist a user or Administrative Node in diagnosing potential
+      problems.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<p id="appendix-B-2">The YANG tree diagram for the "example-wifi-network-diagnostic"
+      module:<a href="#appendix-B-2" class="pilcrow">¶</a></p>
+<div class="lang-yangtree sourcecode" id="appendix-B-3">
+<pre>module: example-wifi-network-diagnostic
+  +--ro server
+  |  +--ro bssid?                       yang:mac-address
+  |  +--ro security-type?               enumeration
+  |  +--ro wifi-version?                enumeration
+  |  +--ro channel-num?                 int8
+  |  +--ro rssi?                        int8
+  |  +--ro beacon-lost-count?           yang:zero-based-counter32
+  |  +--ro beacon-rx-count?             yang:zero-based-counter32
+  |  +--ro packet-multicast-rx-count?   yang:zero-based-counter32
+  |  +--ro packet-multicast-tx-count?   yang:zero-based-counter32
+  |  +--ro packet-unicast-rx-count?     yang:zero-based-counter32
+  |  +--ro packet-unicast-tx-count?     yang:zero-based-counter32
+  |  +--ro current-max-rate?            uint32
+  |  +--ro overrun-count?               yang:zero-based-counter32
+  +--ro events
+     +--ro event* [name]
+        +--ro name                   string
+        +--ro disconnection?         enumeration
+        +--ro association-failure?   enumeration
+        +--ro connection-status?     enumeration</pre><a href="#appendix-B-3" class="pilcrow">¶</a>
+</div>
+<div id="example-module">
+<section id="appendix-B.1">
+        <h3 id="name-example-wifi-network-diagno">
+<a href="#appendix-B.1" class="section-number selfRef">B.1. </a><a href="#name-example-wifi-network-diagno" class="section-name selfRef">"example-wifi-network-diagnostic" YANG Module</a>
+        </h3>
+<div class="breakable lang-yang sourcecode" id="appendix-B.1-1">
+<pre>module example-wifi-network-diagnostic {
+  yang-version 1;
+  namespace "https://example.com/yang/wifi-network-diagnostic";
+  prefix ex-wnd;
+
+  import ietf-yang-types {
+    prefix yang;
+  }
+
+  container server {
+    config false;
+    description
+      "Configuration of the Wi-Fi server logical entity.";
+    leaf bssid {
+      type yang:mac-address;
+      description
+        "The Media Access Control (MAC) address of a
+         wireless access point.";
+    }
+    leaf security-type {
+      type enumeration {
+        enum unspecified {
+          value 0;
+        }
+        enum none {
+          value 1;
+        }
+        enum wep {
+          value 2;
+        }
+        enum wpa {
+          value 3;
+        }
+        enum wpa2 {
+          value 4;
+        }
+        enum wpa3 {
+          value 5;
+        }
+      }
+      description
+        "The type of Wi-Fi security used.  A value of 0
+         indicates that the interface is not currently
+         configured or operational.";
+    }
+    leaf wifi-version {
+      type enumeration {
+        enum 80211a {
+          value 0;
+        }
+        enum 80211b {
+          value 1;
+        }
+        enum 80211g {
+          value 2;
+        }
+        enum 80211n {
+          value 3;
+        }
+        enum 80211ac {
+          value 4;
+        }
+        enum 80211ax {
+          value 5;
+        }
+      }
+      description
+        "The highest 802.11 standard version usable
+         by the Node.";
+    }
+    leaf channel-num {
+      type int8;
+      description
+        "The channel that Wi-Fi communication is currently
+         operating on.  A value of 0 indicates that the interface
+         is not currently configured or operational.";
+    }
+    leaf rssi {
+      type int8;
+      description
+        "The Received Signal Strength Indication (RSSI)
+         of the Node's Wi-Fi radio in dBm.";
+    }
+    leaf beacon-lost-count {
+      type yang:zero-based-counter32;
+      description
+        "The count of the number of missed beacons the
+         Node has detected.";
+    }
+    leaf beacon-rx-count {
+      type yang:zero-based-counter32;
+      description
+        "The count of the number of received beacons.  The
+         total number of expected beacons that could have been
+         received during the interval since association matches
+         the sum of BeaconRxCount and BeaconLostCount.";
+    }
+    leaf packet-multicast-rx-count {
+      type yang:zero-based-counter32;
+      description
+        "The number of multicast packets received by
+         the Node.";
+    }
+    leaf packet-multicast-tx-count {
+      type yang:zero-based-counter32;
+      description
+        "The number of multicast packets transmitted by
+         the Node.";
+    }
+    leaf packet-unicast-rx-count {
+      type yang:zero-based-counter32;
+      description
+        "The number of unicast packets received by
+         the Node.";
+    }
+    leaf packet-unicast-tx-count {
+      type yang:zero-based-counter32;
+      description
+        "The number of unicast packets transmitted by
+         the Node.";
+    }
+    leaf current-max-rate {
+      type uint32;
+      description
+        "The current maximum PHY rate of transfer of
+         data in bytes per second.";
+    }
+    leaf overrun-count {
+      type yang:zero-based-counter32;
+      description
+        "The number of packets dropped either at ingress or
+         egress due to lack of buffer memory to retain all
+         packets on the Ethernet network interface.  The
+         OverrunCount attribute is reset to 0 upon a
+         reboot of the Node.";
+    }
+  }
+  container events {
+    config false;
+    description
+      "Configuration of Wi-Fi Network Diagnostics events.";
+    list event {
+      key "name";
+      description
+        "The list of event sources configured on the
+         server.";
+      leaf name {
+        type string;
+        description
+          "The unique name of an event source.";
+      }
+      leaf disconnection {
+        type enumeration {
+          enum de-authenticated {
+            value 1;
+          }
+          enum dis-association {
+            value 2;
+          }
+        }
+        description
+          "A Node's Wi-Fi connection has been disconnected as a
+           result of deauthenticated or disassociation and
+           indicates the reason.";
+      }
+      leaf association-failure {
+        type enumeration {
+          enum unknown {
+            value 0;
+          }
+          enum association-failed {
+            value 1;
+          }
+          enum authentication-failed {
+            value 2;
+          }
+          enum ssid-not-found {
+            value 3;
+          }
+        }
+        description
+          "A Node has attempted to connect, or reconnect, to
+           a Wi-Fi access point but is unable to successfully
+           associate or authenticate after exhausting all
+           internal retries of its supplicant.";
+      }
+      leaf connection-status {
+        type enumeration {
+          enum connected {
+            value 1;
+          }
+          enum notconnected {
+            value 2;
+          }
+        }
+        description
+          "A Node's connection status to a Wi-Fi network has
+           changed.  Connected, in this context, means that
+           a Node acting as a Wi-Fi station is successfully
+           associated to a Wi-Fi access point.";
+      }
+    }
+  }
+}</pre><a href="#appendix-B.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+<div id="usage">
+<section id="appendix-C">
+      <h2 id="name-adaptive-subscription-and-n">
+<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-adaptive-subscription-and-n" class="section-name selfRef">Adaptive Subscription and Notification Example</a>
+      </h2>
+<p id="appendix-C-1">The examples within this document use the normative YANG module
+      "ietf-adaptive-subscription" defined in <a href="#adaptive" class="auto internal xref">Section 3.2</a> and
+      the non-normative example YANG module "example-wifi-network-diagnostic"
+      defined in <a href="#example-module" class="auto internal xref">Appendix B.1</a>.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-C-2">This section shows some typical adaptive subscription and
+      notification message exchanges.<a href="#appendix-C-2" class="pilcrow">¶</a></p>
+<section id="appendix-C.1">
+        <h3 id="name-configured-subscription-exa">
+<a href="#appendix-C.1" class="section-number selfRef">C.1. </a><a href="#name-configured-subscription-exa" class="section-name selfRef">Configured Subscription Example</a>
+        </h3>
+<p id="appendix-C.1-1">The client configures adaptive subscription policy parameters on
+        the server. The adaptive subscription configuration parameters require
+        the server to support two update intervals (i.e., 5 seconds and 20
+        seconds) and report updates every 20 seconds if the RSSI value is
+        greater than or equal to -65 dBm.  If the RSSI value is less than -65
+        dBm, switch to a 5-second period value to report updates. The server
+        compares the RSSI value with -65 dBm every 2 seconds. <a href="#edit-config" class="auto internal xref">Figure 1</a> specifies an example of configured subscription
+        with the &lt;edit-config&gt; operation.<a href="#appendix-C.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.1-2">Line folding per <span>[<a href="#RFC8792" class="cite xref">RFC8792</a>]</span> has been implemented in the examples below.<a href="#appendix-C.1-2" class="pilcrow">¶</a></p>
+<span id="name-an-example-of-configured-su"></span><div id="edit-config">
+<figure id="figure-1">
+          <div class="breakable lang-xml sourcecode" id="appendix-C.1-3.1">
+<pre>=============== NOTE: '\' line wrapping per RFC 8792 ================
+
+&lt;rpc xmlns="urn:ietf:params:xml:ns:netconf:\
+base:1.0" message-id="101"&gt;
+ &lt;edit-config&gt;
+  &lt;target&gt;
+   &lt;running/&gt;
+  &lt;/target&gt;
+  &lt;config&gt;
+   &lt;subscriptions
+    xmlns="urn:ietf:params:xml:ns:yang:ietf-subscribed-notifications"
+    xmlns:yp="urn:ietf:params:xml:ns:yang:ietf-yang-push"&gt;
+    &lt;subscription&gt;
+     &lt;id&gt;1011&lt;/id&gt;
+     &lt;yp:datastore
+      xmlns:ds="urn:ietf:params:xml:ns:yang:ietf-datastores"&gt;
+      ds:operational
+     &lt;/yp:datastore&gt;
+     &lt;yp:datastore-xpath-filter
+      xmlns:ex-wnd="https://example.com/yang/\
+wifi-network-diagnostic"&gt;
+      /ex-wnd:server
+     &lt;/yp:datastore-xpath-filter&gt;
+     &lt;adaps:adaptive-periodic
+   xmlns:adaps="urn:ietf:params:xml:ns:yang:\
+ietf-adaptive-subscription"&gt;
+      &lt;adaps:periodic&gt;
+       &lt;adaps:name&gt;adaptive-period-1&lt;/adaps:name&gt;
+       &lt;adaps:eval-expression&gt;
+        /ex-wnd:server/ex-wnd:rssi&amp;lt;-65
+       &lt;/adaps:eval-expression&gt;
+       &lt;adaps:eval-interval&gt;200&lt;/adaps:eval-interval&gt;
+       &lt;adaps:period&gt;500&lt;/adaps:period&gt;
+       &lt;adaps:anchor-time&gt;2025-04-11T08:00:00Z&lt;/adaps:anchor-time&gt;
+      &lt;/adaps:periodic&gt;
+      &lt;adaps:periodic&gt;
+       &lt;adaps:name&gt;adaptive-period-2&lt;/adaps:name&gt;
+       &lt;adaps:eval-expression&gt;
+        /ex-wnd:server/ex-wnd:rssi&amp;gt;=-65
+       &lt;/adaps:eval-expression&gt;
+       &lt;adaps:eval-interval&gt;200&lt;/adaps:eval-interval&gt;
+       &lt;adaps:period&gt;2000&lt;/adaps:period&gt;
+       &lt;adaps:anchor-time&gt;2025-04-11T08:00:00Z&lt;/adaps:anchor-time&gt;
+      &lt;/adaps:periodic&gt;
+     &lt;/adaps:adaptive-periodic&gt;
+     &lt;receivers&gt;
+      &lt;receiver&gt;
+       &lt;name&gt;host.example.com&lt;/name&gt;
+      &lt;/receiver&gt;
+     &lt;/receivers&gt;
+    &lt;/subscription&gt;
+   &lt;/subscriptions&gt;
+  &lt;/config&gt;
+ &lt;/edit-config&gt;
+&lt;/rpc&gt;</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-an-example-of-configured-su" class="selfRef">An Example of Configured Subscription</a>
+          </figcaption></figure>
+</div>
+</section>
+<section id="appendix-C.2">
+        <h3 id="name-dynamic-subscription-exampl">
+<a href="#appendix-C.2" class="section-number selfRef">C.2. </a><a href="#name-dynamic-subscription-exampl" class="section-name selfRef">Dynamic Subscription Example</a>
+        </h3>
+<p id="appendix-C.2-1">Alternatively, the subscriber may send an "establish-subscription"
+        RPC with the parameters listed in <a href="#model" class="auto internal xref">Section 2.1</a> to request
+        the creation of an adaptive subscription. The adaptive subscription
+        configuration parameters require the server to report updates every 5
+        seconds if the RSSI value is less than -65 dBm.  If the RSSI value is
+        greater than or equal to -65 dBm, switch to a 20-second period value.
+        The server compares the RSSI value with -65 dBm every 2 seconds. <a href="#establish-subscription" class="auto internal xref">Figure 2</a> specifies an example of the
+        "establish-subscription" RPC request.<a href="#appendix-C.2-1" class="pilcrow">¶</a></p>
+<span id="name-an-example-of-dynamic-subsc"></span><div id="establish-subscription">
+<figure id="figure-2">
+          <div class="lang-xml sourcecode" id="appendix-C.2-2.1">
+<pre>=============== NOTE: '\' line wrapping per RFC 8792 ================
+
+&lt;netconf:rpc message-id="101"
+ xmlns:netconf="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+ &lt;establish-subscription
+  xmlns="urn:ietf:params:xml:ns:yang:ietf-subscribed-notifications"
+  xmlns:yp="urn:ietf:params:xml:ns:yang:ietf-yang-push"&gt;
+  &lt;yp:datastore
+   xmlns:ds="urn:ietf:params:xml:ns:yang:ietf-datastores"&gt;
+   ds:operational
+  &lt;/yp:datastore&gt;
+  &lt;yp:datastore-xpath-filter
+   xmlns:ex-wnd="https://example.com/yang/wifi-network-diagnostic"&gt;
+   /ex-wnd:server
+  &lt;/yp:datastore-xpath-filter&gt;
+  &lt;adaps:adaptive-periodic
+   xmlns:adaps="urn:ietf:params:xml:ns:yang:\
+ietf-adaptive-subscription"&gt;
+   &lt;adaps:periodic&gt;
+    &lt;adaps:name&gt;adaptive-period-1&lt;/adaps:name&gt;
+    &lt;adaps:eval-expression&gt;
+     /ex-wnd:server/ex-wnd:rssi&amp;lt;-65
+    &lt;/adaps:eval-expression&gt;
+    &lt;adaps:eval-interval&gt;200&lt;/adaps:eval-interval&gt;
+    &lt;adaps:period&gt;500&lt;/adaps:period&gt;
+    &lt;adaps:anchor-time&gt;2025-04-11T08:00:00Z&lt;/adaps:anchor-time&gt;
+   &lt;/adaps:periodic&gt;
+   &lt;adaps:periodic&gt;
+    &lt;adaps:name&gt;adaptive-period-2&lt;/adaps:name&gt;
+    &lt;adaps:eval-expression&gt;
+     /ex-wnd:server/ex-wnd:rssi&amp;gt;=-65
+    &lt;/adaps:eval-expression&gt;
+    &lt;adaps:eval-interval&gt;200&lt;/adaps:eval-interval&gt;
+    &lt;adaps:period&gt;2000&lt;/adaps:period&gt;
+    &lt;adaps:anchor-time&gt;2025-04-11T08:00:00Z&lt;/adaps:anchor-time&gt;
+   &lt;/adaps:periodic&gt;
+  &lt;/adaps:adaptive-periodic&gt;
+ &lt;/establish-subscription&gt;
+&lt;/netconf:rpc&gt;</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-an-example-of-dynamic-subsc" class="selfRef">An Example of Dynamic Subscription</a>
+          </figcaption></figure>
+</div>
+</section>
+<div id="failure_example">
+<section id="appendix-C.3">
+        <h3 id="name-error-response-examples">
+<a href="#appendix-C.3" class="section-number selfRef">C.3. </a><a href="#name-error-response-examples" class="section-name selfRef">Error Response Examples</a>
+        </h3>
+<section id="appendix-C.3.1">
+          <h4 id="name-xpath-evaluation-unsupporte">
+<a href="#appendix-C.3.1" class="section-number selfRef">C.3.1. </a><a href="#name-xpath-evaluation-unsupporte" class="section-name selfRef">"xpath-evaluation-unsupported" Error Response Example</a>
+          </h4>
+<p id="appendix-C.3.1-1">If the subscriber has authorization to establish the subscription
+          with a server, but the server has not been able to fully satisfy the
+          request from the subscriber, the server should send an RPC error
+          response.<a href="#appendix-C.3.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.3.1-2">For instance, if the XPath 1.0 syntax against the targeted data
+          node defined in "eval-expression" is not supported by the server's
+          implementation, the server returns a reply indicating a failure.
+          <a href="#error-example" class="auto internal xref">Figure 3</a> illustrates an example of such an RPC error
+          response.<a href="#appendix-C.3.1-2" class="pilcrow">¶</a></p>
+<span id="name-an-example-of-xpath-evaluat"></span><div id="error-example">
+<figure id="figure-3">
+            <div class="lang-xml sourcecode" id="appendix-C.3.1-3.1">
+<pre>=============== NOTE: '\' line wrapping per RFC 8792 ================
+
+&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;rpc-reply message-id="101"
+ xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;rpc-error&gt;
+    &lt;error-type&gt;application&lt;/error-type&gt;
+    &lt;error-tag&gt;invalid-value&lt;/error-tag&gt;
+    &lt;error-severity&gt;error&lt;/error-severity&gt;
+    &lt;error-app-tag&gt;
+      ietf-adaptive-subscription:xpath-evaluation-unsupported
+    &lt;/error-app-tag&gt;
+    &lt;error-path xmlns:adaps="urn:ietf:params:xml:ns:yang:\
+ietf-adaptive-subscription"&gt;
+      /adaps:adaptive-periodic/adaps:periodic/adaps:eval-expression
+    &lt;/error-path&gt;
+    &lt;error-message xml:lang="en"&gt;
+      Unsupported XPath expression:/ex-wnd:server/ex-wnd:rssi
+    &lt;/error-message&gt;
+  &lt;/rpc-error&gt;
+&lt;/rpc-reply&gt;</pre>
+</div>
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<a href="#name-an-example-of-xpath-evaluat" class="selfRef">An Example of "xpath-evaluation-unsupported" RPC Error Response</a>
+            </figcaption></figure>
+</div>
+<p id="appendix-C.3.1-4">Since adaptive subscription allows a server to be configured with
+          multiple different time periods and corresponding XPath
+          evaluation criteria to trigger an update interval switch in the server,
+          it may be possible for the server to return multiple
+          &lt;rpc-error&gt; elements with "xpath-evaluation-unsupported"
+          failure specified by different error paths. The subscriber can use
+          this information in future attempts to establish a subscription.<a href="#appendix-C.3.1-4" class="pilcrow">¶</a></p>
+</section>
+<section id="appendix-C.3.2">
+          <h4 id="name-evaluation-interval-unsuppo">
+<a href="#appendix-C.3.2" class="section-number selfRef">C.3.2. </a><a href="#name-evaluation-interval-unsuppo" class="section-name selfRef">"evaluation-interval-unsupported" Error Response Example</a>
+          </h4>
+<p id="appendix-C.3.2-1">If the requested XPath evaluation interval is too short for the
+          server to support, the server returns an RPC error indicating the
+          failure and may provide hints suggesting alternative intervals.<a href="#appendix-C.3.2-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.3.2-2"><a href="#error-example2" class="auto internal xref">Figure 4</a> illustrates an example of an RPC
+          error response where the server rejects a request for a 200-centisecond (2-second) evaluation interval and indicates 300-centisecond (3-second) as the minimum supported interval.<a href="#appendix-C.3.2-2" class="pilcrow">¶</a></p>
+<span id="name-an-example-of-evaluation-in"></span><div id="error-example2">
+<figure id="figure-4">
+            <div class="lang-xml sourcecode" id="appendix-C.3.2-3.1">
+<pre>=============== NOTE: '\' line wrapping per RFC 8792 ================
+
+&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;rpc-reply message-id="101"
+ xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;rpc-error&gt;
+    &lt;error-type&gt;application&lt;/error-type&gt;
+    &lt;error-tag&gt;invalid-value&lt;/error-tag&gt;
+    &lt;error-severity&gt;error&lt;/error-severity&gt;
+    &lt;error-app-tag&gt;
+      ietf-adaptive-subscription:evaluation-interval-unsupported
+    &lt;/error-app-tag&gt;
+    &lt;error-path
+   xmlns:adaps="urn:ietf:params:xml:ns:yang:\
+ietf-adaptive-subscription"&gt;
+      /adaps:adaptive-periodic/adaps:periodic/adaps:eval-interval
+    &lt;/error-path&gt;
+    &lt;error-message xml:lang="en"&gt;
+      Minimum supported eval-interval is 300 cs; requested 200 cs
+    &lt;/error-message&gt;
+  &lt;/rpc-error&gt;
+&lt;/rpc-reply&gt;</pre>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-an-example-of-evaluation-in" class="selfRef">An Example of "evaluation-interval-unsupported" RPC Error Response</a>
+            </figcaption></figure>
+</div>
+<p id="appendix-C.3.2-4">The supplementary information, including the minimum evaluation
+          interval that the server can support for the targeted data node, is
+          declared in the "error-message" element.<a href="#appendix-C.3.2-4" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<section id="appendix-C.4">
+        <h3 id="name-adaptive-period-update-noti">
+<a href="#appendix-C.4" class="section-number selfRef">C.4. </a><a href="#name-adaptive-period-update-noti" class="section-name selfRef">"adaptive-period-update" Notification Example</a>
+        </h3>
+<p id="appendix-C.4-1">Suppose that the RSSI value is initially below -65 dBm and the server pushes
+        updates every 5 seconds starting at 2025-04-11T08:00:00Z and
+        continuing through 2025-04-11T08:02:05Z. The server evaluates the RSSI
+        value against -65 dBm every 2 seconds and, from 2025-04-11T08:02:06Z, it
+        detects that the RSSI value exceeds -65 dBm continuously. As the
+        "anchor-time" is set to 2025-04-11T08:00:00Z for "adaptive-period-2",
+        which means updates can only be sent at the top of every 00, 20, 40
+        second, the server sends the next update record at
+        2025-04-11T08:02:20Z and adjusts the update interval to 20 seconds.
+        Before this, the server generates and sends an
+        "adaptive-period-update" notification to inform receivers of the new
+        time period value. An example of an "adaptive-period-update"
+        notification is shown in <a href="#state-change-notif" class="auto internal xref">Figure 5</a>.<a href="#appendix-C.4-1" class="pilcrow">¶</a></p>
+<span id="name-an-example-of-adaptive-peri"></span><div id="state-change-notif">
+<figure id="figure-5">
+          <div class="lang-xml sourcecode" id="appendix-C.4-2.1">
+<pre>&lt;notification
+ xmlns="urn:ietf:params:xml:ns:netconf:notification:1.0"
+ xmlns:yp="urn:ietf:params:xml:ns:yang:ietf-yang-push"&gt;
+ &lt;eventTime&gt;2025-04-11T08:02:19.33Z&lt;/eventTime&gt;
+ &lt;adaptive-period-update
+  xmlns="urn:ietf:params:xml:ns:yang:ietf-adaptive-subscription"&gt;
+  &lt;id&gt;1011&lt;/id&gt;
+  &lt;period&gt;2000&lt;/period&gt;
+  &lt;period-update-time&gt;2025-04-11T08:02:20Z&lt;/period-update-time&gt;
+  &lt;satisfied-criteria-data&gt;
+   &lt;path&gt;/ex-wnd:server/ex-wnd:rssi&lt;/path&gt;
+   &lt;value&gt;-40&lt;/value&gt;
+  &lt;/satisfied-criteria-data&gt;
+  &lt;yp:datastore
+   xmlns:ds="urn:ietf:params:xml:ns:yang:ietf-datastores"&gt;
+       ds:operational
+  &lt;/yp:datastore&gt;
+  &lt;yp:datastore-xpath-filter
+   xmlns:ex-wnd="https://example.com/yang/wifi-network-diagnostic"&gt;
+       /ex-wnd:server
+  &lt;/yp:datastore-xpath-filter&gt;
+ &lt;/adaptive-period-update&gt;
+&lt;/notification&gt;</pre>
+</div>
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<a href="#name-an-example-of-adaptive-peri" class="selfRef">An Example of "adaptive-period-update" Notification</a>
+          </figcaption></figure>
+</div>
+</section>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-D">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-D-1">We would like to thank <span class="contact-name">Rob Wilton</span>, <span class="contact-name">Thomas Graf</span>, <span class="contact-name">Andy Bierman</span>, <span class="contact-name">Michael Richardson</span>,
+      <span class="contact-name">Henk Birkholz</span>, <span class="contact-name">Chong Feng</span>, <span class="contact-name">Adrian Farrel</span>, <span class="contact-name">Joe Clarke</span>, and
+      <span class="contact-name">Dhruv Dhody</span> for valuable review on this document. Special thanks to
+      Thomas and Michael for organizing the discussion on several relevant
+      documents and reaching a common understanding on the concept and ideas.  The
+      authors would also like to thank Michael for providing Matter Wi-Fi
+      statistics reference.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
+<p id="appendix-D-2">Thanks to <span class="contact-name">Dhruv Dhody</span> for the OPSDIR review, <span class="contact-name">Joe Clarke</span> for the
+      YANGDOCTORS review, <span class="contact-name">Yoav Nir</span> for the SECDIR review, and <span class="contact-name">Joseph Touch</span> for
+      the TSVART review.<a href="#appendix-D-2" class="pilcrow">¶</a></p>
+<p id="appendix-D-3">Thanks to <span class="contact-name">Mahesh Jethanandani</span> for the careful AD review.<a href="#appendix-D-3" class="pilcrow">¶</a></p>
+<p id="appendix-D-4">Thanks to <span class="contact-name">Mohamed Boucadair</span>, <span class="contact-name">Andy Newton</span>, <span class="contact-name">Charles Eckel</span>, <span class="contact-name">Christopher Inacio</span>,
+      <span class="contact-name">Deb Cooley</span>, <span class="contact-name">Éric Vyncke</span>, <span class="contact-name">Gorry Fairhurst</span>, <span class="contact-name">Gunter Van de Velde</span>,
+      <span class="contact-name">Jim Guichard</span>, <span class="contact-name">Roman Danyliw</span>, and <span class="contact-name">Tommy Jensen</span> for the IESG
+      review.<a href="#appendix-D-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="contributors">
+<section id="appendix-E">
+      <h2 id="name-contributors">
+<a href="#name-contributors" class="section-name selfRef">Contributors</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Wei Song</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:songwei80@huawei.com" class="email">songwei80@huawei.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Michael Wang</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:wangzitao@huawei.com" class="email">wangzitao@huawei.com</a>
+</div>
+</address>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-F">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Qin Wu</span></div>
+<div dir="auto" class="left"><span class="org">Huawei</span></div>
+<div dir="auto" class="left"><span class="street-address">101 Software Avenue, Yuhua District</span></div>
+<div dir="auto" class="left"><span class="locality">Nanjing</span></div>
+<div dir="auto" class="left">
+<span class="region">Jiangsu</span>, <span class="postal-code">210012</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:bill.wu@huawei.com" class="email">bill.wu@huawei.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Peng Liu</span></div>
+<div dir="auto" class="left"><span class="org">China Mobile</span></div>
+<div dir="auto" class="left"><span class="street-address">32 Xuanwumen West St, Xicheng District</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">100053</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:liupengyjy@chinamobile.com" class="email">liupengyjy@chinamobile.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Qiufang Ma</span></div>
+<div dir="auto" class="left"><span class="org">Huawei</span></div>
+<div dir="auto" class="left"><span class="street-address">101 Software Avenue, Yuhua District</span></div>
+<div dir="auto" class="left"><span class="locality">Nanjing</span></div>
+<div dir="auto" class="left">
+<span class="region">Jiangsu</span>, <span class="postal-code">210012</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:maqiufang1@huawei.com" class="email">maqiufang1@huawei.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Wei Wang</span></div>
+<div dir="auto" class="left"><span class="org">China Telecom</span></div>
+<div dir="auto" class="left"><span class="street-address">Beiqijia Town, Changping District</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">102209</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:weiwang94@foxmail.com" class="email">weiwang94@foxmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Zhixiong Niu</span></div>
+<div dir="auto" class="left"><span class="org">Microsoft</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:Zhixiong.Niu@microsoft.com" class="email">Zhixiong.Niu@microsoft.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
