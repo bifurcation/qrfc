@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en" class="RFC">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>RFC 10085: BGP Flow Specification Redirect-to-IP Action</title>
+<meta content="Jeffrey Haas" name="author">
+<meta content="Wim Henderickx" name="author">
+<meta content="Adam Simpson" name="author">
+<meta content="
+       RFC 8955 defines an extension to BGP that allows for the dissemination
+      of traffic Flow Specifications.  The primary application for many network
+      operators is the distribution of traffic filtering actions for Distributed
+      Denial-of-Service (DDoS) mitigation.  RFC 8955 also defines a
+      redirect-to-VRF (Virtual Routing and Forwarding) action for policy-based
+      forwarding.  This mechanism can be difficult to use, particularly in
+      networks without Layer 3 VPN infrastructure. 
+       This document defines a new redirect-to-IP Flow Specification action that provides
+      a simpler method of policy-based forwarding. The details of the action,
+      including the IPv4 or IPv6 target address, are encoded in newly defined
+      BGP extended communities (see RFC 4360). 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="bgp" name="keyword">
+<meta content="flowspec" name="keyword">
+<meta content="10085" name="rfc.number">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 26.2.16
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.5
+    weasyprint 70.0
+-->
+<link href="rfc10085.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<link href="https://datatracker.ietf.org/doc/draft-ietf-idr-flowspec-redirect-ip-16" rel="prev">
+  <link href="https://dx.doi.org/10.17487/rfc10085" rel="alternate">
+  <link href="urn:issn:2070-1721" rel="alternate">
+  </head>
+<body class="xml2rfc">
+<script src="https://www.rfc-editor.org/js/metadata.min.js"></script>
+<table class="ears">
+<thead><tr>
+<td class="left">RFC 10085</td>
+<td class="center">BGP Flow-Spec Redirect-to-IP</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Haas, et al.</td>
+<td class="center">Standards Track</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-stream">Stream:</dt>
+<dd class="stream">Internet Engineering Task Force (IETF)</dd>
+<dt class="label-rfc">RFC:</dt>
+<dd class="rfc"><a href="https://www.rfc-editor.org/rfc/rfc10085" class="eref">10085</a></dd>
+<dt class="label-category">Category:</dt>
+<dd class="category">Standards Track</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12" class="published">December 2026</time>
+    </dd>
+<dt class="label-issn">ISSN:</dt>
+<dd class="issn">2070-1721</dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">J. Haas</div>
+<div class="org">HPE</div>
+</div>
+<div class="author">
+      <div class="author-name">W. Henderickx</div>
+<div class="org">Nokia</div>
+</div>
+<div class="author">
+      <div class="author-name">A. Simpson</div>
+<div class="org">Nokia</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="rfcnum">RFC 10085</h1>
+<h1 id="title">BGP Flow Specification Redirect-to-IP Action</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">RFC 8955 defines an extension to BGP that allows for the dissemination
+      of traffic Flow Specifications.  The primary application for many network
+      operators is the distribution of traffic filtering actions for Distributed
+      Denial-of-Service (DDoS) mitigation.  RFC 8955 also defines a
+      redirect-to-VRF (Virtual Routing and Forwarding) action for policy-based
+      forwarding.  This mechanism can be difficult to use, particularly in
+      networks without Layer 3 VPN infrastructure.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This document defines a new redirect-to-IP Flow Specification action that provides
+      a simpler method of policy-based forwarding. The details of the action,
+      including the IPv4 or IPv6 target address, are encoded in newly defined
+      BGP extended communities (see RFC 4360).<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+            This is an Internet Standards Track document.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+            This document is a product of the Internet Engineering Task Force
+            (IETF).  It represents the consensus of the IETF community.  It has
+            received public review and has been approved for publication by
+            the Internet Engineering Steering Group (IESG).  Further
+            information on Internet Standards is available in Section 2 of 
+            RFC 7841.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+            Information about the current status of this document, any
+            errata, and how to provide feedback on it may be obtained at
+            <span><a href="https://www.rfc-editor.org/info/rfc10085">https://www.rfc-editor.org/info/rfc10085</a></span>.<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-requirements-language" class="internal xref">Requirements Language</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-redirect-to-ip-extended-com" class="internal xref">Redirect-to-IP Extended Communities</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-validation-procedures" class="internal xref">Validation Procedures</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1.2.1">
+                    <p id="section-toc.1-1.2.2.1.2.1.1" class="keepWithNext"><a href="#section-2.1.1" class="auto internal xref">2.1.1</a>.  <a href="#name-redirect-to-ip-extended-comm" class="internal xref">Redirect-to-IP Extended Community Validation Procedure</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2">
+                <p id="section-toc.1-1.2.2.2.1"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-redirecting-matching-flow-s" class="internal xref">Redirecting Matching Flow Specification Traffic</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2.2.1">
+                    <p id="section-toc.1-1.2.2.2.2.1.1"><a href="#section-2.2.1" class="auto internal xref">2.2.1</a>.  <a href="#name-interactions-with-the-redir" class="internal xref">Interactions with the Redirect-to-VRF Extended Community</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2.2.2">
+                    <p id="section-toc.1-1.2.2.2.2.2.1"><a href="#section-2.2.2" class="auto internal xref">2.2.2</a>.  <a href="#name-interactions-with-other-flo" class="internal xref">Interactions with Other Flow Specification Traffic Filtering Actions</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-acknowledgements" class="internal xref">Acknowledgements</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-contributors" class="internal xref">Contributors</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1"><span>[<a href="#RFC8955" class="cite xref">RFC8955</a>]</span> defines an extension to BGP that allows for
+      the dissemination of traffic Flow Specifications.  The primary application
+      for many network operators is the distribution of traffic filtering
+      actions for DDoS mitigation.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Every Flow Specification route is a rule, consisting of a matching part encoded
+      in the BGP Network Layer Reachability Information (NLRI) field and an
+      action part encoded in one or more BGP extended communities <span>[<a href="#RFC4360" class="cite xref">RFC4360</a>]</span>.  Flow Specification
+      defines filter actions such as discard and rate limit. It also defines a
+      redirect-to-VRF (Virtual Routing and Forwarding) action for policy-based forwarding. Implementing the
+      redirect-to-VRF action for redirecting traffic toward an alternate
+      destination is useful for DDoS mitigation, but it can be complex and
+      cumbersome, particularly in networks without a Layer 3 VPN infrastructure.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">This document specifies a new redirect-to-IP Flow Specification action that
+      provides a method for policy-based forwarding to redirect or copy
+      matching traffic toward a specific IP address.  This method of redirection
+      and copying is simpler than the existing methods in
+      <span>[<a href="#RFC8955" class="cite xref">RFC8955</a>]</span> and <span>[<a href="#RFC8956" class="cite xref">RFC8956</a>]</span> to redirect traffic
+      to a VRF.  The details of the action, including the IPv4 or IPv6 target
+      addresses, are encoded in newly defined BGP extended communities.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<div id="requirements">
+<section id="section-1.1">
+        <h3 id="name-requirements-language">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-requirements-language" class="section-name selfRef">Requirements Language</a>
+        </h3>
+<p id="section-1.1-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>",
+          "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>",
+          "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>",
+          "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>",
+          "<span class="bcp14">NOT RECOMMENDED</span>", "<span class="bcp14">MAY</span>", and
+          "<span class="bcp14">OPTIONAL</span>" in this document are to be
+          interpreted as described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span>
+          <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they appear in
+          all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+<section id="section-2">
+      <h2 id="name-redirect-to-ip-extended-com">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-redirect-to-ip-extended-com" class="section-name selfRef">Redirect-to-IP Extended Communities</a>
+      </h2>
+<p id="section-2-1">This document defines two new BGP extended communities. The extended
+      communities have a type indicating they are transitive and
+      IPv4-address-specific or IPv6-address-specific, depending on whether the
+      redirection target address is IPv4 or IPv6.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">For the IPv4-address-specific extended community
+      <span>[<a href="#RFC4360" class="cite xref">RFC4360</a>]</span>, the IANA-assigned sub-type value 0x0c indicates
+      that the Global Administrator and Local Administrator sub-fields encode a
+      Flow Specification "redirect-to-IPv4" action. In the encoding of this action, the
+      4-octet Global Administrator sub-field encodes the IPv4 unicast address that is the
+      redirection target address and the 2-octet Local Administrator sub-field is
+      formatted as shown in <a href="#fig-local-admin" class="auto internal xref">Figure 1</a>.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<p id="section-2-3">For the IPv6-address-specific extended community
+      <span>[<a href="#RFC5701" class="cite xref">RFC5701</a>]</span>, the IANA-assigned type 0x000c indicates that the
+      Global Administrator and Local Administrator sub-fields encode a Flow Specification
+      "redirect-to-IPv6" action. In this encoding, the 16-octet Global
+      Administrator sub-field contains the IPv6 unicast address that is the redirection
+      target address and the 2-octet Local Administrator sub-field is again
+      formatted as shown in <a href="#fig-local-admin" class="auto internal xref">Figure 1</a>.<a href="#section-2-3" class="pilcrow">¶</a></p>
+<span id="name-local-administrator-sub-fie"></span><div id="fig-local-admin">
+<figure id="figure-1">
+        <div class="alignCenter art-ascii-art art-text artwork" id="section-2-4.1">
+<pre>
+ 0                   1
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|          Reserved           |C|
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-local-administrator-sub-fie" class="selfRef">Local Administrator Sub-field</a>
+        </figcaption></figure>
+</div>
+<p id="section-2-5">In the Local Administrator sub-field, the least significant bit is defined
+      as the "C" (or copy) bit. When the "C" bit is set to 1, the redirection applies
+      to copies of the matching packets and not to the original traffic stream.<a href="#section-2-5" class="pilcrow">¶</a></p>
+<p id="section-2-6">All bits other than the "C" bit in the Local Administrator sub-field <span class="bcp14">MUST</span>
+      be set to 0 by the originating BGP speaker and ignored by receiving BGP
+      speakers.<a href="#section-2-6" class="pilcrow">¶</a></p>
+<div id="validation">
+<section id="section-2.1">
+        <h3 id="name-validation-procedures">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-validation-procedures" class="section-name selfRef">Validation Procedures</a>
+        </h3>
+<p id="section-2.1-1">Additional validation checks apply to Flow Specification routes using the
+        procedures defined in this document. It <span class="bcp14">MUST</span> be possible to disable
+        these additional validation checks on a per-EBGP (External BGP) session basis.<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2">The validation check described in <span>[<a href="#RFC8955" class="cite xref">RFC8955</a>]</span> and
+        <span>[<a href="#RFC8956" class="cite xref">RFC8956</a>]</span>, and
+        revised in <span>[<a href="#RFC9117" class="cite xref">RFC9117</a>]</span>, <span class="bcp14">MUST</span> also, by default, be
+        applied to received Flow Specification routes with a redirect-to-IP
+        extended community, as it is to all types of Flow Specification routes.
+        When this check is applied, a Flow Specification route with a Destination Prefix
+        subcomponent that originated outside the local Autonomous System (AS) is considered valid
+        only if the neighbor AS implied in the AS_PATH attribute is the
+        neighbor AS of the unicast IP route that is the best match of the
+        destination prefix, and it is also the neighbor AS of all unicast IP
+        routes that are longer matches of the destination prefix.<a href="#section-2.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.1-3">If the Flow Specification route has a nonempty AS_PATH, and any AS_PATH
+        path segment is of the type AS_SET or AS_CONFED_SET, then the
+        extended community is considered "invalid".  This procedure is similar to that in
+        <span><a href="https://rfc-editor.org/rfc/rfc9774#section-3" class="relref">Section 3</a> of [<a href="#RFC9774" class="cite xref">RFC9774</a>]</span>.<a href="#section-2.1-3" class="pilcrow">¶</a></p>
+<section id="section-2.1.1">
+          <h4 id="name-redirect-to-ip-extended-comm">
+<a href="#section-2.1.1" class="section-number selfRef">2.1.1. </a><a href="#name-redirect-to-ip-extended-comm" class="section-name selfRef">Redirect-to-IP Extended Community Validation Procedure</a>
+          </h4>
+<p id="section-2.1.1-1">BGP speakers that support the extended communities defined in this
+          document <span class="bcp14">MUST</span> also, by default, apply additional validation rules when receiving
+          a Flow Specification route with these extended communities.<a href="#section-2.1.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1.1-2">If the Flow Specification route has a null/empty AS_PATH, or an AS_PATH
+          with only local confederation elements <span>[<a href="#RFC5065" class="cite xref">RFC5065</a>]</span>, and the resolving route of the
+          target address is a non-BGP route, then the extended community is
+          considered "valid".<a href="#section-2.1.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.1.1-3">When the best-match unicast route for the target address is a BGP route, the
+          router must consider a redirect-to-IPv4 or redirect-to-IPv6
+          extended community to be invalid if the origin AS of the Flow Specification
+          route does not match the origin AS of the best-match unicast route for
+          the target address. For example:<a href="#section-2.1.1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.1.1-4.1">If the Flow Specification route has a nonempty AS_PATH indicating the origin
+            AS = X, and the resolving route of the target address is a BGP route
+            with a nonempty AS_PATH indicating the origin AS = X, then the extended
+            community is considered "valid".<a href="#section-2.1.1-4.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-2.1.1-4.2">If the Flow Specification route has a nonempty AS_PATH indicating the origin
+            AS = X, and the resolving route of the target address is a BGP
+            route with a nonempty AS_PATH indicating an origin AS that is not X,
+            then the extended community is considered "invalid".<a href="#section-2.1.1-4.2" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-2.1.1-4.3">If the Flow Specification route has a null/empty AS_PATH, or an AS_PATH
+            with only local confederation elements, and the resolving route of the
+            target address is a BGP route with a null/empty AS_PATH or an
+            AS_PATH with only local confederation elements, then the extended
+            community is considered "valid".<a href="#section-2.1.1-4.3" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-2.1.1-4.4">If the Flow Specification route has a null/empty AS_PATH or an AS_PATH
+            with only local confederation elements, and the resolving route of the
+            target address is a BGP route that originated outside the local AS
+            or confederation, then the extended community is considered
+            "invalid".<a href="#section-2.1.1-4.4" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-2.1.1-4.5">If the Flow Specification route has a nonempty AS_PATH indicating the origin
+            AS = X, and the resolving route of the target address is a BGP route
+            with a null/empty AS_PATH or an AS_PATH with only local confederation
+            elements, or it is a non-BGP route, then the extended community is
+            considered "invalid".<a href="#section-2.1.1-4.5" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-2.1.1-5">If any of the above checks determine that a redirect-to-IP
+          extended community is invalid, the extended community <span class="bcp14">MUST</span> be
+          ignored when these validation procedures are enabled
+          (<a href="#validation" class="auto internal xref">Section 2.1</a>) as if it were not present in the
+          route.<a href="#section-2.1.1-5" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<section id="section-2.2">
+        <h3 id="name-redirecting-matching-flow-s">
+<a href="#section-2.2" class="section-number selfRef">2.2. </a><a href="#name-redirecting-matching-flow-s" class="section-name selfRef">Redirecting Matching Flow Specification Traffic</a>
+        </h3>
+<p id="section-2.2-1">Implementations <span class="bcp14">MAY</span> redirect and/or copy traffic from one AFI into an
+        endpoint identified by a redirect-to-IP extended community for a
+        different AFI, when supported.<a href="#section-2.2-1" class="pilcrow">¶</a></p>
+<p id="section-2.2-2">For scaling purposes, redirection and/or copying of traffic <span class="bcp14">SHOULD</span>,
+        when possible, make use of load-balancing techniques.  Such techniques
+        are described below.<a href="#section-2.2-2" class="pilcrow">¶</a></p>
+<p id="section-2.2-3">When a BGP speaker receives a Flow Specification route with a redirect-to-IP
+        extended community and this route represents the one and only best path,
+        it installs a traffic filtering rule that matches the packets described by
+        the NLRI field and redirects them (C = 0) or copies them (C = 1) toward the
+        IPv4 or IPv6 address in the extended community's Global Administrator
+        sub-field (the "target address").  The BGP speaker is expected to do a
+        longest-prefix-match lookup of the target address in the database it
+        uses to resolve next-hop addresses and then forward the redirected/copied
+        packets based on the resulting route (the "target route").<a href="#section-2.2-3" class="pilcrow">¶</a></p>
+<p id="section-2.2-4">If the target route has multiple ECMP next hops, the
+        redirected/copied packets should be load-shared across these next hops
+        according to the router's ECMP configuration.  If the target address
+        is invalid or unreachable, then the extended community <span class="bcp14">MUST</span> be
+        ignored.<a href="#section-2.2-4" class="pilcrow">¶</a></p>
+<p id="section-2.2-5">If a BGP speaker receives a Flow Specification route with multiple
+        redirect-to-IP extended communities and this route represents the one
+        and only best path, it should load-share the redirected/copied packets
+        across all the target addresses according to its ECMP configuration.<a href="#section-2.2-5" class="pilcrow">¶</a></p>
+<p id="section-2.2-6">If the BGP speaker is not capable of redirecting and copying the
+        same packet as part of load-sharing, it <span class="bcp14">SHOULD</span> ignore the extended
+        communities with C = 0.  The intent is that if traffic cannot be both
+        redirected and copied, there is precedence for copying for
+        operational visibility.<a href="#section-2.2-6" class="pilcrow">¶</a></p>
+<p id="section-2.2-7">If the BGP speaker is not capable of
+        redirecting/copying a packet toward multiple target addresses, it
+        should deterministically select one target address and ignore the
+        others.<a href="#section-2.2-7" class="pilcrow">¶</a></p>
+<p id="section-2.2-8">If a BGP speaker receives multiple Flow Specification routes for the same
+        Flow Specification NLRI and all of them are considered usable paths for the best route
+        according to the BGP speaker's multipath configuration and each one
+        carries one or more redirect-to-IP extended communities, the BGP speaker
+        should load-share the redirected/copied packets across all the target
+        addresses, with the same fallback rules as discussed in the previous
+        paragraph. Note that this situation does not require the BGP speaker to
+        have multiple peers.  (For example, BGP ADD-PATHs <span>[<a href="#RFC7911" class="cite xref">RFC7911</a>]</span> could be used for the Flow Specification address family.)<a href="#section-2.2-8" class="pilcrow">¶</a></p>
+<section id="section-2.2.1">
+          <h4 id="name-interactions-with-the-redir">
+<a href="#section-2.2.1" class="section-number selfRef">2.2.1. </a><a href="#name-interactions-with-the-redir" class="section-name selfRef">Interactions with the Redirect-to-VRF Extended Community</a>
+          </h4>
+<p id="section-2.2.1-1">If a BGP speaker receives a Flow Specification route:<a href="#section-2.2.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.2.1-2.1">with one or more redirect-to-IP extended communities,<a href="#section-2.2.1-2.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-2.2.1-2.2">with one or more redirect-to-VRF
+            (<span><a href="https://rfc-editor.org/rfc/rfc8955#section-7.4" class="relref">Section 7.4</a> of [<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>)
+            extended communities, and<a href="#section-2.2.1-2.2" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-2.2.1-2.3">the route represents the one and only best path<a href="#section-2.2.1-2.3" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-2.2.1-3">then the redirect-to-IP actions described above should be
+          applied in the context of the "target VRF" matching the
+          redirect-to-VRF extended community. That is, the target addresses should be
+          looked up in the FIB of the target VRF.<a href="#section-2.2.1-3" class="pilcrow">¶</a></p>
+<p id="section-2.2.1-4">If there are multiple redirect-to-VRF extended communities in the
+          route, the target VRF <span class="bcp14">SHOULD</span> be the one that matches the
+          redirect-to-VRF extended community with the highest numerical value
+          treating the extended communities as an unsigned 64-bit number in
+          network byte order. If
+          the BGP speaker is not capable of redirect-to-VRF followed by
+          redirect-to-IP, then it <span class="bcp14">SHOULD</span> give preference to performing the
+          redirect-to-VRF action and doing only longest-prefix-match forwarding
+          in the target VRF.<a href="#section-2.2.1-4" class="pilcrow">¶</a></p>
+<p id="section-2.2.1-5">If a BGP speaker receives multiple Flow Specification routes for the same
+          Flow Specification NLRI, and all of them are considered best and usable paths
+          according to the BGP speaker's multipath configuration, and they carry a
+          combination of redirect-to-IP and redirect-to-VRF extended
+          communities, the BGP speaker <span class="bcp14">SHOULD</span> apply the redirect-to-IP actions in
+          the context of the target VRF as described above.  Note that this
+          situation does not require the BGP speaker to have multiple peers.
+          (For example, BGP ADD-PATHs <span>[<a href="#RFC7911" class="cite xref">RFC7911</a>]</span> could be used for the
+          Flow Specification address family.)<a href="#section-2.2.1-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-2.2.2">
+          <h4 id="name-interactions-with-other-flo">
+<a href="#section-2.2.2" class="section-number selfRef">2.2.2. </a><a href="#name-interactions-with-other-flo" class="section-name selfRef">Interactions with Other Flow Specification Traffic Filtering Actions</a>
+          </h4>
+<p id="section-2.2.2-1">Traffic redirection or copying leverages the result of the lookup
+          operation in the database used to resolve next-hop addresses of the
+          target address carried in the redirect-to-IP extended communities.
+          The forwarding result of this operation typically is implemented as an
+          IP forwarding operation, or results in the matching traffic being
+          encapsulated in a tunnel.  This operation will generally
+          short-circuit other traffic filtering options for the redirected or
+          copied traffic.  As a result, the expected behaviors when
+          redirect-to-IP is implemented and the following other traffic
+          filtering actions are carried out with the Flow Specification route are:<a href="#section-2.2.2-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlNewline" id="section-2.2.2-2">
+            <dt id="section-2.2.2-2.1">Traffic Rate in bytes (<span><a href="https://rfc-editor.org/rfc/rfc8955#section-7.1" class="relref">Section 7.1</a> of [<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>):</dt>
+            <dd style="margin-left: 1.5em" id="section-2.2.2-2.2">Redirected and copied traffic are subject to the traffic policing
+            mechanisms resulting from the lookup versus the next-hop database.  This
+            traffic filtering action is thus ignored for traffic that is
+            redirected or copied.<a href="#section-2.2.2-2.2" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-2.2.2-2.3">Traffic Rate in packets (<span><a href="https://rfc-editor.org/rfc/rfc8955#section-7.2" class="relref">Section 7.2</a> of [<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>):</dt>
+            <dd style="margin-left: 1.5em" id="section-2.2.2-2.4">Redirected and copied traffic are subject to the traffic policing
+            mechanisms resulting from the lookup versus the next-hop database.  This
+            traffic filtering action is thus ignored for traffic that is
+            redirected or copied.<a href="#section-2.2.2-2.4" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-2.2.2-2.5">Terminal action (<span><a href="https://rfc-editor.org/rfc/rfc8955#section-7.3" class="relref">Section 7.3</a> of [<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>):</dt>
+            <dd style="margin-left: 1.5em" id="section-2.2.2-2.6">Redirection of matching traffic is considered a terminating
+            action and the nonterminal action (T = 1) is ignored.  Copying of
+            matching traffic is considered a nonterminating action and the
+            terminal action bit's behavior is respected in implementations that
+            support copying.<a href="#section-2.2.2-2.6" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-2.2.2-2.7">Sampling (<span><a href="https://rfc-editor.org/rfc/rfc8955#section-7.3" class="relref">Section 7.3</a> of [<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>):</dt>
+            <dd style="margin-left: 1.5em" id="section-2.2.2-2.8">Sampling <span class="bcp14">MAY</span> be done as part of the redirection/copy.<a href="#section-2.2.2-2.8" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-2.2.2-2.9">Traffic marking (<span><a href="https://rfc-editor.org/rfc/rfc8955#section-7.5" class="relref">Section 7.5</a> of [<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>):</dt>
+            <dd style="margin-left: 1.5em" id="section-2.2.2-2.10">Redirected and copied traffic are subject to the traffic policing
+            mechanisms resulting from the lookup versus the next-hop database.  This
+            traffic filtering action is thus ignored for traffic that is
+            redirected or copied.<a href="#section-2.2.2-2.10" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-2.2.2-2.11">Service Function Chain (SFC) classifier (<span><a href="https://rfc-editor.org/rfc/rfc9015#section-7.4" class="relref">Section 7.4</a> of [<a href="#RFC9015" class="cite xref">RFC9015</a>]</span>):</dt>
+            <dd style="margin-left: 1.5em" id="section-2.2.2-2.12">Redirected and copied traffic are subject to the traffic policing
+            mechanisms resulting from the lookup versus the next-hop database.  This
+            traffic filtering action is thus ignored for traffic that is
+            redirected or copied.<a href="#section-2.2.2-2.12" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-2.2.2-3">
+            The redirect-to-IP extended community takes precedence over other Flow Specification redirection
+            extended community types unless the specification of that
+            community explicitly indicates a different precedence versus the
+            redirect-to-IP community type.<a href="#section-2.2.2-3" class="pilcrow">¶</a></p>
+</section>
+</section>
+</section>
+<section id="section-3">
+      <h2 id="name-security-considerations">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-3-1">The security considerations discussed in
+      <span>[<a href="#RFC8955" class="cite xref">RFC8955</a>]</span>, <span>[<a href="#RFC8956" class="cite xref">RFC8956</a>]</span>, and
+      <span>[<a href="#RFC9117" class="cite xref">RFC9117</a>]</span> also apply to this document.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">A system that originates a Flow Specification route with a redirect-to-IP
+      extended community can cause many receivers of the Flow Specification route to
+      send traffic to a single next hop, overwhelming that next hop and
+      resulting in inadvertent or deliberate denial of service. This is
+      particularly a concern when the redirect-to-IP extended community is
+      allowed to cross AS boundaries. The validation check described in
+      <a href="#validation" class="auto internal xref">Section 2.1</a> significantly reduces this risk.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<p id="section-3-3">The C = 1 (copy) feature introduces an additional threat: when C = 1,
+      matching packets are forwarded normally to their original destination and
+      simultaneously copied to the target address. A system that originates a
+      Flow Specification route with C = 1 that passes the validation checks can cause
+      receivers to copy matching traffic to a destination outside the
+      receiver's control. Unlike C = 0, where diverting the original flow may be
+      operationally visible, C = 1 interception does not disrupt normal
+      forwarding and may be harder to detect. The validation procedure in
+      <a href="#validation" class="auto internal xref">Section 2.1</a> reduces this risk.<a href="#section-3-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-4">
+      <h2 id="name-operational-considerations">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<p id="section-4-1">Implementations supporting the redirect-to-IP feature will redirect or
+      copy traffic to a target address based on interactions with subsystems and
+      may do so in a dynamic manner.  These interactions <span class="bcp14">SHOULD</span>
+      be made visible in management systems used by operators to ensure correct
+      operations of this feature.  These interactions include:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlNewline" id="section-4-2">
+        <dt id="section-4-2.1">Routing:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.2">Redirect-to-IP extended communities can change their
+        validation status based on the presence or absence of routes.  The
+        implementation <span class="bcp14">SHOULD</span> provide the ability to diagnose
+        why a given route does or does not validate versus the routing table.
+        Implementations <span class="bcp14">MAY</span> log such validation activity, but they
+        <span class="bcp14">MUST</span> be prepared to rate-limit this logging based on
+        high rates of churn in the routing system.<a href="#section-4-2.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.3">Target address resolution:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.4">Redirect-to-IP extended communities
+        can change their installed redirection forwarding behavior based on
+        the presence or absence of resolvability of the target address in the
+        database used to resolve next-hop addresses on the local system.  The
+        implementation <span class="bcp14">SHOULD</span> provide the ability to determine
+        what the resolved target address's forwarding behavior is and
+        <span class="bcp14">SHOULD</span> be able to determine this for each
+        redirect-to-IP extended community attached to the Flow Specification route
+        when more than one such extended community is present.
+        Implementations <span class="bcp14">MAY</span> provide logging facilities for the
+        success or failure of such resolution procedures for Flow Specification
+        routes, but they <span class="bcp14">MUST</span> be prepared to rate-limit this
+        logging based on high rates of churn in that database.<a href="#section-4-2.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.5">Conflicting redirect-to-IP extended communities:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.6">Operators are
+        able to configure either outright conflicting redirect-to-IP extended
+        communities or they can configure such extended communities that an
+        implementation is unable to process.  An example of this is
+        simultaneously configuring extended communities with C = 0 and C = 1.
+        Implementations <span class="bcp14">SHOULD</span> bring such conflicts to the
+        operators' attention through logging mechanisms.<a href="#section-4-2.6" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+<section id="section-5">
+      <h2 id="name-iana-considerations">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-5-1">IANA has registered the "Flow Specification Redirect-to-IPv4" extended community in the "Transitive
+      IPv4-Address-Specific Extended Community Sub-Types" registry 
+      <span>[<a href="#IANA_bgp_extended_communities_trans_ipv4" class="cite xref">IANA_bgp_extended_communities_trans_ipv4</a>]</span>
+      within the "Border Gateway Protocol (BGP) Extended Communities"
+      registry group.  The Sub-Type value is 0x0c.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-5-2">IANA has registered the "Flow Specification Redirect-to-IPv6" extended community in the "Transitive
+      IPv6-Address-Specific Extended Community Types" registry
+      <span>[<a href="#IANA_bgp_extended_communities_trans_ipv6" class="cite xref">IANA_bgp_extended_communities_trans_ipv6</a>]</span>
+      within the "Border Gateway Protocol (BGP) Extended Communities"
+      registry group.  The Type value is 0x000c.<a href="#section-5-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6">
+      <h2 id="name-references">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-6.1">
+        <h3 id="name-normative-references">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="IANA_bgp_extended_communities_trans_ipv4">[IANA_bgp_extended_communities_trans_ipv4]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"Transitive IPv4-Address-Specific Extended Community Sub-Types"</span>, <span>&lt;<a href="https://www.iana.org/assignments/bgp-extended-communities">https://www.iana.org/assignments/bgp-extended-communities</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA_bgp_extended_communities_trans_ipv6">[IANA_bgp_extended_communities_trans_ipv6]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"Transitive IPv6-Address-Specific Extended Community Types"</span>, <span>&lt;<a href="https://www.iana.org/assignments/bgp-extended-communities">https://www.iana.org/assignments/bgp-extended-communities</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4360">[RFC4360]</dt>
+        <dd>
+<span class="refAuthor">Sangli, S.</span>, <span class="refAuthor">Tappan, D.</span>, and <span class="refAuthor">Y. Rekhter</span>, <span class="refTitle">"BGP Extended Communities Attribute"</span>, <span class="seriesInfo">RFC 4360</span>, <span class="seriesInfo">DOI 10.17487/RFC4360</span>, <time datetime="2006-02" class="refDate">February 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4360">https://www.rfc-editor.org/info/rfc4360</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5065">[RFC5065]</dt>
+        <dd>
+<span class="refAuthor">Traina, P.</span>, <span class="refAuthor">McPherson, D.</span>, and <span class="refAuthor">J. Scudder</span>, <span class="refTitle">"Autonomous System Confederations for BGP"</span>, <span class="seriesInfo">RFC 5065</span>, <span class="seriesInfo">DOI 10.17487/RFC5065</span>, <time datetime="2007-08" class="refDate">August 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5065">https://www.rfc-editor.org/info/rfc5065</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5701">[RFC5701]</dt>
+        <dd>
+<span class="refAuthor">Rekhter, Y.</span>, <span class="refTitle">"IPv6 Address Specific BGP Extended Community Attribute"</span>, <span class="seriesInfo">RFC 5701</span>, <span class="seriesInfo">DOI 10.17487/RFC5701</span>, <time datetime="2009-11" class="refDate">November 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5701">https://www.rfc-editor.org/info/rfc5701</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8955">[RFC8955]</dt>
+        <dd>
+<span class="refAuthor">Loibl, C.</span>, <span class="refAuthor">Hares, S.</span>, <span class="refAuthor">Raszuk, R.</span>, <span class="refAuthor">McPherson, D.</span>, and <span class="refAuthor">M. Bacher</span>, <span class="refTitle">"Dissemination of Flow Specification Rules"</span>, <span class="seriesInfo">RFC 8955</span>, <span class="seriesInfo">DOI 10.17487/RFC8955</span>, <time datetime="2020-12" class="refDate">December 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8955">https://www.rfc-editor.org/info/rfc8955</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8956">[RFC8956]</dt>
+        <dd>
+<span class="refAuthor">Loibl, C., Ed.</span>, <span class="refAuthor">Raszuk, R., Ed.</span>, and <span class="refAuthor">S. Hares, Ed.</span>, <span class="refTitle">"Dissemination of Flow Specification Rules for IPv6"</span>, <span class="seriesInfo">RFC 8956</span>, <span class="seriesInfo">DOI 10.17487/RFC8956</span>, <time datetime="2020-12" class="refDate">December 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8956">https://www.rfc-editor.org/info/rfc8956</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9015">[RFC9015]</dt>
+        <dd>
+<span class="refAuthor">Farrel, A.</span>, <span class="refAuthor">Drake, J.</span>, <span class="refAuthor">Rosen, E.</span>, <span class="refAuthor">Uttaro, J.</span>, and <span class="refAuthor">L. Jalil</span>, <span class="refTitle">"BGP Control Plane for the Network Service Header in Service Function Chaining"</span>, <span class="seriesInfo">RFC 9015</span>, <span class="seriesInfo">DOI 10.17487/RFC9015</span>, <time datetime="2021-06" class="refDate">June 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9015">https://www.rfc-editor.org/info/rfc9015</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9117">[RFC9117]</dt>
+        <dd>
+<span class="refAuthor">Uttaro, J.</span>, <span class="refAuthor">Alcaide, J.</span>, <span class="refAuthor">Filsfils, C.</span>, <span class="refAuthor">Smith, D.</span>, and <span class="refAuthor">P. Mohapatra</span>, <span class="refTitle">"Revised Validation Procedure for BGP Flow Specifications"</span>, <span class="seriesInfo">RFC 9117</span>, <span class="seriesInfo">DOI 10.17487/RFC9117</span>, <time datetime="2021-08" class="refDate">August 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9117">https://www.rfc-editor.org/info/rfc9117</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9774">[RFC9774]</dt>
+      <dd>
+<span class="refAuthor">Kumari, W.</span>, <span class="refAuthor">Sriram, K.</span>, <span class="refAuthor">Hannachi, L.</span>, and <span class="refAuthor">J. Haas</span>, <span class="refTitle">"Deprecation of AS_SET and AS_CONFED_SET in BGP"</span>, <span class="seriesInfo">RFC 9774</span>, <span class="seriesInfo">DOI 10.17487/RFC9774</span>, <time datetime="2025-05" class="refDate">May 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9774">https://www.rfc-editor.org/info/rfc9774</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-6.2">
+        <h3 id="name-informative-references">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC7911">[RFC7911]</dt>
+      <dd>
+<span class="refAuthor">Walton, D.</span>, <span class="refAuthor">Retana, A.</span>, <span class="refAuthor">Chen, E.</span>, and <span class="refAuthor">J. Scudder</span>, <span class="refTitle">"Advertisement of Multiple Paths in BGP"</span>, <span class="seriesInfo">RFC 7911</span>, <span class="seriesInfo">DOI 10.17487/RFC7911</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7911">https://www.rfc-editor.org/info/rfc7911</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<div id="Acknowledgements">
+<section id="appendix-A">
+      <h2 id="name-acknowledgements">
+<a href="#name-acknowledgements" class="section-name selfRef">Acknowledgements</a>
+      </h2>
+<p id="appendix-A-1">The authors would like to thank <span class="contact-name">Han Nguyen</span>
+      and <span class="contact-name">Robert Raszuk</span> for their
+      feedback and suggestions.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<p id="appendix-A-2"><span class="contact-name">Ines Robles</span> contributed to the quality of this
+      document as part of review for the Routing Directorate.<a href="#appendix-A-2" class="pilcrow">¶</a></p>
+<p id="appendix-A-3"><span class="contact-name">Linda Dunbar</span> contributed to the quality of this
+      document as part of review for the Operations Directorate.<a href="#appendix-A-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Contributors">
+<section id="appendix-B">
+      <h2 id="name-contributors">
+<a href="#name-contributors" class="section-name selfRef">Contributors</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">James Uttaro</span></div>
+<div dir="auto" class="left"><span class="org">Individual Contributor</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:jimmy.uttaro@gmail.com" class="email">jimmy.uttaro@gmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Andy Karch</span></div>
+<div dir="auto" class="left"><span class="org">Cisco Systems</span></div>
+<div dir="auto" class="left"><span class="street-address">170 West Tasman Drive</span></div>
+<div dir="auto" class="left">
+<span class="locality">San Jose</span>, <span class="region">CA</span> <span class="postal-code">95134</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">United States of America</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:akarch@cisco.com" class="email">akarch@cisco.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Saikat Ray</span></div>
+<div dir="auto" class="left"><span class="org">Individual Contributor</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:raysaikat@gmail.com" class="email">raysaikat@gmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">David Smith</span></div>
+<div dir="auto" class="left"><span class="org">Cisco Systems</span></div>
+<div dir="auto" class="left"><span class="street-address">111 Wood Avenue South</span></div>
+<div dir="auto" class="left">
+<span class="locality">Iselin</span>, <span class="region">NJ</span> <span class="postal-code">08830</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">United States of America</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:djsmith@cisco.com" class="email">djsmith@cisco.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Pradosh Mohapatra</span></div>
+<div dir="auto" class="left"><span class="org">Individual Contributor</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:pradosh@gmail.com" class="email">pradosh@gmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Matthieu Texier</span></div>
+<div dir="auto" class="left"><span class="org">Pragma Security</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:matthieu@pragma-security.com" class="email">matthieu@pragma-security.com</a>
+</div>
+</address>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Jeffrey Haas</span></div>
+<div dir="auto" class="left"><span class="org">HPE</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:jeffrey.haas@hpe.com" class="email">jeffrey.haas@hpe.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Wim Henderickx</span></div>
+<div dir="auto" class="left"><span class="org">Nokia</span></div>
+<div dir="auto" class="left"><span class="street-address">Copernicuslaan 50</span></div>
+<div dir="auto" class="left">
+<span class="postal-code">2018</span> <span class="locality">Antwerp</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">Belgium</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:wim.henderickx@nokia.com" class="email">wim.henderickx@nokia.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Adam Simpson</span></div>
+<div dir="auto" class="left"><span class="org">Nokia</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:adam.1.simpson@nokia.com" class="email">adam.1.simpson@nokia.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
