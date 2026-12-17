@@ -1,0 +1,3401 @@
+<!DOCTYPE html>
+<html lang="en" class="RFC">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>RFC 10101: Virtual Private Network (VPN) Prefix Outbound Route Filter (ORF) for BGP-4</title>
+<meta content="Wei Wang" name="author">
+<meta content="Aijun Wang" name="author">
+<meta content="Haibo Wang" name="author">
+<meta content="Gyan S. Mishra" name="author">
+<meta content="Jie Dong" name="author">
+<meta content="
+       This document defines an experimental specification for a new type of
+      Outbound Route Filter (ORF), known as the Virtual Private Network (VPN)
+      Prefix ORF. The VPN Prefix ORF mechanism is applicable when VPN routes
+      from different VPN Routing and Forwarding (VRF) instances are
+      exchanged through a single shared Border Gateway Protocol (BGP) session.
+      The purpose of the VPN Prefix ORF mechanism is to control the overload
+      of VPN routes based on Route Distinguisher (RD), Route Target (RT), and
+      other necessary routing information. This mechanism is applicable to
+      intra-domain scenarios. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="VPN Prefix ORF" name="keyword">
+<meta content="VPN Prefix Quota" name="keyword">
+<meta content="Intra-Domain" name="keyword">
+<meta content="Sender" name="keyword">
+<meta content="Receiver" name="keyword">
+<meta content="VPN Prefix ORF Encoding" name="keyword">
+<meta content="10101" name="rfc.number">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 26.2.16
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.5
+    weasyprint 70.0
+-->
+<link href="rfc10101.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<link href="https://datatracker.ietf.org/doc/draft-ietf-idr-vpn-prefix-orf-45" rel="prev">
+  <link href="https://dx.doi.org/10.17487/rfc10101" rel="alternate">
+  <link href="urn:issn:2070-1721" rel="alternate">
+  </head>
+<body class="xml2rfc">
+<script src="https://www.rfc-editor.org/js/metadata.min.js"></script>
+<table class="ears">
+<thead><tr>
+<td class="left">RFC 10101</td>
+<td class="center">VPN Prefix ORF for BGP-4</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Wang, et al.</td>
+<td class="center">Experimental</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-stream">Stream:</dt>
+<dd class="stream">Internet Engineering Task Force (IETF)</dd>
+<dt class="label-rfc">RFC:</dt>
+<dd class="rfc"><a href="https://www.rfc-editor.org/rfc/rfc10101" class="eref">10101</a></dd>
+<dt class="label-category">Category:</dt>
+<dd class="category">Experimental</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12" class="published">December 2026</time>
+    </dd>
+<dt class="label-issn">ISSN:</dt>
+<dd class="issn">2070-1721</dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">W. Wang</div>
+<div class="org">China Telecom</div>
+</div>
+<div class="author">
+      <div class="author-name">A. Wang</div>
+<div class="org">China Telecom</div>
+</div>
+<div class="author">
+      <div class="author-name">H. Wang</div>
+<div class="org">Huawei Technologies</div>
+</div>
+<div class="author">
+      <div class="author-name">G. Mishra</div>
+<div class="org">Verizon Inc.</div>
+</div>
+<div class="author">
+      <div class="author-name">J. Dong</div>
+<div class="org">Huawei Technologies</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="rfcnum">RFC 10101</h1>
+<h1 id="title">Virtual Private Network (VPN) Prefix Outbound Route Filter (ORF) for BGP-4</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This document defines an experimental specification for a new type of
+      Outbound Route Filter (ORF), known as the Virtual Private Network (VPN)
+      Prefix ORF. The VPN Prefix ORF mechanism is applicable when VPN routes
+      from different VPN Routing and Forwarding (VRF) instances are
+      exchanged through a single shared Border Gateway Protocol (BGP) session.
+      The purpose of the VPN Prefix ORF mechanism is to control the overload
+      of VPN routes based on Route Distinguisher (RD), Route Target (RT), and
+      other necessary routing information. This mechanism is applicable to
+      intra-domain scenarios.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+            This document is not an Internet Standards Track specification; it is
+            published for examination, experimental implementation, and
+            evaluation.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+            This document defines an Experimental Protocol for the Internet
+            community.  This document is a product of the Internet Engineering
+            Task Force (IETF).  It represents the consensus of the IETF community.
+            It has received public review and has been approved for publication
+            by the Internet Engineering Steering Group (IESG).  Not all documents
+            approved by the IESG are candidates for any level of Internet
+            Standard; see Section 2 of RFC 7841.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+            Information about the current status of this document, any
+            errata, and how to provide feedback on it may be obtained at
+            <span><a href="https://www.rfc-editor.org/info/rfc10101">https://www.rfc-editor.org/info/rfc10101</a></span>.<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-requirements-language" class="internal xref">Requirements Language</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-existing-solutions" class="internal xref">Existing Solutions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-route-target-constraint-rtc" class="internal xref">Route Target Constraint (RTC)</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-address-prefix-orf" class="internal xref">Address Prefix ORF</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-cp-orf-mechanism" class="internal xref">CP-ORF Mechanism</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-maximum-prefix-on-pe-ce-pee" class="internal xref">Maximum Prefix on PE-CE Peers</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5">
+                <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-per-vrf-maximum-prefix-on-e" class="internal xref">Per-VRF Maximum Prefix on Edge Nodes</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-vpn-prefix-orf-encoding" class="internal xref">VPN Prefix ORF Encoding</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-source-pe-tlv-including-thr" class="internal xref">Source PE TLV (Including Three Types)</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-route-target-tlv" class="internal xref">Route Target TLV</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-route-type-tlv" class="internal xref">Route Type TLV</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-the-general-procedures-of-t" class="internal xref">The General Procedures of the VPN Prefix ORF Mechanism</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-process-of-the-vpn-prefix-o" class="internal xref">Process of the VPN Prefix ORF Mechanism on the Sender</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1.2.1">
+                    <p id="section-toc.1-1.5.2.1.2.1.1"><a href="#section-5.1.1" class="auto internal xref">5.1.1</a>.  <a href="#name-intra-domain-scenarios-and-" class="internal xref">Intra-domain Scenarios and Solutions</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-process-of-the-vpn-prefix-or" class="internal xref">Process of the VPN Prefix ORF Mechanism on the Receiver</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-source-pe-extended-communit" class="internal xref">Source PE Extended Community</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-operational-and-experimenta" class="internal xref">Operational and Experimental Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-experimental-scope-and-topo" class="internal xref">Experimental Scope and Topology</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-quota-value-calculation" class="internal xref">Quota Value Calculation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-withdrawal-of-vpn-prefix-or" class="internal xref">Withdrawal of VPN Prefix ORF Entries</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.4">
+                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-potential-operational-chall" class="internal xref">Potential Operational Challenges</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.5">
+                <p id="section-toc.1-1.7.2.5.1"><a href="#section-7.5" class="auto internal xref">7.5</a>.  <a href="#name-experimental-assessment-cri" class="internal xref">Experimental Assessment Criteria</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-vpn-prefix-orf" class="internal xref">VPN Prefix ORF</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-vpn-prefix-orf-tlv-types" class="internal xref">VPN Prefix ORF TLV Types</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.3">
+                <p id="section-toc.1-1.9.2.3.1"><a href="#section-9.3" class="auto internal xref">9.3</a>.  <a href="#name-source-pe-extended-community" class="internal xref">Source PE Extended Community</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.4">
+                <p id="section-toc.1-1.9.2.4.1"><a href="#section-9.4" class="auto internal xref">9.4</a>.  <a href="#name-common-part-of-orf-entry" class="internal xref">Common Part of ORF Entry</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2">
+                <p id="section-toc.1-1.10.2.2.1"><a href="#section-10.2" class="auto internal xref">10.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-intra-domain-scenarios-and-s" class="internal xref">Intra-domain Scenarios and Solutions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.1">
+                <p id="section-toc.1-1.11.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-scenario-1-unique-rd-per-vp" class="internal xref">Scenario 1: Unique RD (per VPN, per PE)</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.2">
+                <p id="section-toc.1-1.11.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-scenario-2-the-same-rd-per-" class="internal xref">Scenario 2: The Same RD (per VPN, Same on All PEs)</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-applicability" class="internal xref">Applicability</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-acknowledgements" class="internal xref">Acknowledgements</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-contributors" class="internal xref">Contributors</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">The BGP Maximum Prefix feature <span>[<a href="#RFC4486" class="cite xref">RFC4486</a>]</span> is often used
+      at the network boundary to control the number of prefixes injected into
+      the network. However, in scenarios where VPN routes from multiple VPN
+      Routing and Forwarding (VRF) instances are advertised over a shared BGP
+      session, there is a lack of appropriate
+      methods to control route flooding within one VRF. This flooding can
+      overwhelm the processing of VPN routes in other VRFs, consequently
+      degrading their performance (e.g., causing route drops, processing
+      delays, and abnormal customer services). Therefore, it is desirable to
+      control excessive VPN route advertisements individually for each VRF
+      within such a shared BGP session.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Several existing mechanisms can partially alleviate this problem:<a href="#section-1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-3.1">
+          <p id="section-1-3.1.1">Route Target Constraint (RTC), as defined in <span>[<a href="#RFC4684" class="cite xref">RFC4684</a>]</span><a href="#section-1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.2">
+          <p id="section-1-3.2.1">Address Prefix ORF, as defined in <span>[<a href="#RFC5292" class="cite xref">RFC5292</a>]</span><a href="#section-1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.3">
+          <p id="section-1-3.3.1">Covering Prefixes ORF (CP-ORF), as defined in <span>[<a href="#RFC7543" class="cite xref">RFC7543</a>]</span><a href="#section-1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.4">
+          <p id="section-1-3.4.1">The BGP Maximum Prefix feature applied on Provider Edge (PE) to
+          Customer Edge (CE) peerings, as mentioned in <span><a href="https://rfc-editor.org/rfc/rfc9182#section-7.6.3.2" class="relref">Section 7.6.3.2</a> of [<a href="#RFC9182" class="cite xref">RFC9182</a>]</span><a href="#section-1-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.5">
+          <p id="section-1-3.5.1">A Maximum Prefix limit configured for each VRF on edge nodes<a href="#section-1-3.5.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-4">However, each existing solution has its own limitation as described
+      in <a href="#sec-existing" class="auto internal xref">Section 3</a>.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">This document defines an experimental specification for a new type of
+      ORF, called the VPN Prefix ORF; refer to
+      <a href="#sec-op-exp" class="auto internal xref">Section 7</a> for more details on the experimental aspects. When the number
+      of VPN routes in a VRF exceeds the prefix limit, the router identifies
+      the VPN prefix (Route Distinguisher (RD), Route Target (RT), source PE,
+      etc.) of the overload VPN routes (VPN routes that exceed the maximum
+      number of storable VPN routes of the corresponding VRF on the receiver
+      and thus cannot be imported) and sends a VPN Prefix ORF message to the
+      BGP peer that announced these overload VPN routes. Upon receiving a VPN
+      Prefix ORF entry, the BGP speaker filters and withdraws any overload VPN
+      routes that were previously announced to its peer.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<p id="section-1-6">The purpose of this mechanism is to control the overload VPN routes and
+      avoid route churn effects and resource exhaustion when a VRF overloads.
+      The VPN Prefix ORF mechanism is applicable when VPN routes from
+      different VRFs are exchanged via a shared BGP session.<a href="#section-1-6" class="pilcrow">¶</a></p>
+<section id="section-1.1">
+        <h3 id="name-requirements-language">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-requirements-language" class="section-name selfRef">Requirements Language</a>
+        </h3>
+<p id="section-1.1-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+        "<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+        described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span>
+        when, and only when, they appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-2">
+      <h2 id="name-terminology">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
+      </h2>
+<p id="section-2-1">The following terms are used in this document:<a href="#section-2-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-2">
+        <dt id="section-2-2.1">AFI:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.2">Address Family Identifier, defined in <span>[<a href="#RFC4760" class="cite xref">RFC4760</a>]</span><a href="#section-2-2.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.3">ASBR:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.4">Autonomous System Border Router, defined in <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span><a href="#section-2-2.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.5">BGP:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.6">Border Gateway Protocol, defined in <span>[<a href="#RFC4271" class="cite xref">RFC4271</a>]</span><a href="#section-2-2.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.7">EVPN:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.8">BGP MPLS-Based Ethernet VPN, defined in <span>[<a href="#RFC7432" class="cite xref">RFC7432</a>]</span><a href="#section-2-2.8" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.9">MPLS:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.10">Multiprotocol Label Switching, defined in <span>[<a href="#RFC3031" class="cite xref">RFC3031</a>]</span><a href="#section-2-2.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.11">ORF:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.12">Outbound Route Filter, defined in <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span><a href="#section-2-2.12" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.13">Quota:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.14">A threshold to limit the number of VPN routes under
+          specific granularities (such as &lt;PE&gt;), defined in <a href="#sec-quota" class="auto internal xref">Section 7.2</a><a href="#section-2-2.14" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.15">RD:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.16">Route Distinguisher, defined in <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span><a href="#section-2-2.16" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.17">RIB:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.18">Routing Information Base, defined in <span>[<a href="#RFC4271" class="cite xref">RFC4271</a>]</span><a href="#section-2-2.18" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.19">RR:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.20">Route Reflector, provides a simple solution to the problem of
+          Internal BGP (iBGP) full mesh connection in
+          large-scale iBGP implementation <span>[<a href="#RFC4456" class="cite xref">RFC4456</a>]</span><a href="#section-2-2.20" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.21">RT:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.22">Route Target, defined in <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span><a href="#section-2-2.22" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.23">SAFI:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.24">Subsequent Address Family Identifier, defined in <span>[<a href="#RFC4760" class="cite xref">RFC4760</a>]</span><a href="#section-2-2.24" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.25">VPN:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.26">Virtual Private Network, defined in <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span><a href="#section-2-2.26" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-2.27">VRF:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-2.28">VPN Routing and Forwarding, defined in <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span><a href="#section-2-2.28" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+<div id="sec-existing">
+<section id="section-3">
+      <h2 id="name-existing-solutions">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-existing-solutions" class="section-name selfRef">Existing Solutions</a>
+      </h2>
+<section id="section-3.1">
+        <h3 id="name-route-target-constraint-rtc">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-route-target-constraint-rtc" class="section-name selfRef">Route Target Constraint (RTC)</a>
+        </h3>
+<p id="section-3.1-1">RTC <span>[<a href="#RFC4684" class="cite xref">RFC4684</a>]</span> can only filter the VPN routes from
+        any uninterested VRFs; if the route overload comes from an interested
+        VRF, the RTC mechanism cannot filter them.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-3.2">
+        <h3 id="name-address-prefix-orf">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-address-prefix-orf" class="section-name selfRef">Address Prefix ORF</a>
+        </h3>
+<p id="section-3.2-1">Using an Address Prefix ORF <span>[<a href="#RFC5292" class="cite xref">RFC5292</a>]</span> to filter VPN
+        routes requires a pre-configuration, but it is impossible to know in
+        advance which prefix may exceed the predefined threshold.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-3.3">
+        <h3 id="name-cp-orf-mechanism">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-cp-orf-mechanism" class="section-name selfRef">CP-ORF Mechanism</a>
+        </h3>
+<p id="section-3.3-1"><span>[<a href="#RFC7543" class="cite xref">RFC7543</a>]</span> defines the CP-ORF. A BGP speaker sends a CP-ORF to a peer in order to pull
+        routes that cover a specified host address. A prefix covers a host
+        address if it can be used to forward traffic towards that host
+        address.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-2">CP-ORF is applicable in Virtual Hub-and-Spoke <span>[<a href="#RFC7024" class="cite xref">RFC7024</a>]</span> VPN
+        and also EVPN <span>[<a href="#RFC7432" class="cite xref">RFC7432</a>]</span> networks.
+        However, its primary function is to retrieve
+        interested VPN prefixes, and it cannot be used to filter overload of
+        VPN prefixes dynamically.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-3.4">
+        <h3 id="name-maximum-prefix-on-pe-ce-pee">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-maximum-prefix-on-pe-ce-pee" class="section-name selfRef">Maximum Prefix on PE-CE Peers</a>
+        </h3>
+<p id="section-3.4-1">The BGP Maximum Prefix feature controls the number of prefixes
+        received from a neighbor. Configuring it on every PE-CE link can
+        prevent VPN route overload. However, relying solely on sender-side
+        protection is insufficient. If the sender has not configured Maximum
+        Prefix, the VPN Prefix ORF mechanism can still prevent VPN route
+        overload.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-3.5">
+        <h3 id="name-per-vrf-maximum-prefix-on-e">
+<a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-per-vrf-maximum-prefix-on-e" class="section-name selfRef">Per-VRF Maximum Prefix on Edge Nodes</a>
+        </h3>
+<p id="section-3.5-1">When a VRF overloads, some implementations may stop importing
+        routes. Any additional VPN routes are held in the RIB. However, PEs still need to parse the incoming BGP
+        messages, which consumes CPU cycles and further burdens the overloaded
+        PE.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.5-2">The VPN Prefix ORF mechanism intends to improve upon this by
+        enabling the overloaded PE to signal the VPN routes matching the
+        overload criteria back to the sender. The sender can then suppress
+        these routes at the source, reducing wasted processing and preserving
+        resources for non-overloaded VRFs.<a href="#section-3.5-2" class="pilcrow">¶</a></p>
+<p id="section-3.5-3">If the sender does not support or does not honor the VPN Prefix ORF
+        signal, the overloaded PE still needs to parse the incoming BGP
+        messages, and the behavior falls back to existing local protection
+        mechanisms, such as local VRF prefix-limit handling. This limitation
+        is part of the experimental assessment described in <a href="#sec-assessment" class="auto internal xref">Section 7.5</a>.<a href="#section-3.5-3" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<div id="Encodings">
+<section id="section-4">
+      <h2 id="name-vpn-prefix-orf-encoding">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-vpn-prefix-orf-encoding" class="section-name selfRef">VPN Prefix ORF Encoding</a>
+      </h2>
+<p id="section-4-1">This section describes the encoding of VPN Prefix ORF entries. The
+      VPN Prefix ORF entries are carried in the BGP ROUTE-REFRESH message as
+      defined in <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>. A BGP ROUTE-REFRESH message can
+      carry one or more ORF entries. The VPN Prefix ORF entries consist
+      exclusively of Match fields with the value DENY. VPN Prefix ORF entries
+      are evaluated in sequential order based on the Sequence field, defined
+      below. When no VPN Prefix ORF entries in a non-empty VPN Prefix ORF
+      match the route that is passed through the ORF, the Match criterion for
+      the route is considered PERMIT. The format of a ROUTE-REFRESH message
+      carrying VPN Prefix ORF entries is as follows:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-2">
+        <dt id="section-4-2.1">AFI (2 octets):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.2">The AFI <span class="bcp14">MUST</span> be set to IPv4, IPv6, or Layer 2 VPN
+          (L2VPN).<a href="#section-4-2.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.3">SAFI (1 octet):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.4">
+          <p id="section-4-2.4.1">If the AFI is set to IPv4 or IPv6, the SAFI can
+          be set to MCAST-VPN or MPLS-labeled VPN address. If the AFI is set to
+          L2VPN, the SAFI can be set to BGP EVPN, Virtual Private LAN Service
+          (VPLS), or MCAST-VPLS. The
+          combination relationships between SAFI and AFI are presented in
+          <a href="#tbl-safi-afi" class="auto internal xref">Table 1</a>.<a href="#section-4-2.4.1" class="pilcrow">¶</a></p>
+<span id="name-allowed-safi-and-afi-combin"></span><div id="tbl-safi-afi">
+<table class="center" id="table-1">
+            <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-allowed-safi-and-afi-combin" class="selfRef">Allowed SAFI and AFI Combinations</a>
+            </caption>
+<thead>
+              <tr>
+                <th class="text-left" rowspan="1" colspan="1">AFI</th>
+                <th class="text-left" rowspan="1" colspan="1">SAFI</th>
+                <th class="text-left" rowspan="1" colspan="1">Document</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-left" rowspan="2" colspan="1">IPv4 (1) / IPv6 (2)</td>
+                <td class="text-left" rowspan="1" colspan="1">MCAST-VPN (5)</td>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <span>[<a href="#RFC6514" class="cite xref">RFC6514</a>]</span>
+</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">MPLS-labeled VPN address (128)</td>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span> <span>[<a href="#RFC8277" class="cite xref">RFC8277</a>]</span> <span>[<a href="#RFC9252" class="cite xref">RFC9252</a>]</span>
+</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="3" colspan="1">L2VPN (25)</td>
+                <td class="text-left" rowspan="1" colspan="1">BGP EVPNs (70)</td>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <span>[<a href="#RFC7432" class="cite xref">RFC7432</a>]</span>
+</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">VPLS (65)</td>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <span>[<a href="#RFC4761" class="cite xref">RFC4761</a>]</span> <span>[<a href="#RFC6074" class="cite xref">RFC6074</a>]</span>
+</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">MCAST-VPLS (8)</td>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <span>[<a href="#RFC7117" class="cite xref">RFC7117</a>]</span>
+</td>
+              </tr>
+            </tbody>
+          </table>
+</div>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.5">When-to-refresh (1 octet):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.6">The value <span class="bcp14">MUST</span> be IMMEDIATE or DEFER.<a href="#section-4-2.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.7">ORF Type (1 octet):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.8">The type of VPN Prefix ORF is 66.<a href="#section-4-2.8" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.9">Length of ORF entries (2 octets):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.10">Specifies the length of the ORF entries.<a href="#section-4-2.10" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-3">A VPN Prefix ORF entry contains a common part and type-specific
+      part. The encoding of the common part is shown in <a href="#fig-common" class="auto internal xref">Figure 1</a>.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<span id="name-vpn-prefix-orf-type-common-"></span><div id="fig-common">
+<figure id="figure-1">
+        <div class="alignLeft art-text artwork" id="section-4-4.1">
+<pre>
+ +-----------------------------------------+
+ |                                         |
+ |            Action (2 bits)              |
+ |                                         |
+ +-----------------------------------------+
+ |                                         |
+ |             Match (1 bit)               |
+ |                                         |
+ +-----------------------------------------+
+ |                                         |
+ |      Overload VPN routes process        |
+ |             method (1 bit)              |
+ |                                         |
+ +-----------------------------------------+
+ |                                         |
+ |            Reserved (4 bits)            |
+ |                                         |
+ +-----------------------------------------+
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-vpn-prefix-orf-type-common-" class="selfRef">VPN Prefix ORF Type-Common Part Encoding</a>
+        </figcaption></figure>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-4-5">
+        <dt id="section-4-5.1">Action (2 bits):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-5.2">The value is ADD (0), REMOVE (1), or REMOVE-ALL (2) as
+          described in <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>. If the received ORF entry
+          contains an unrecognized value (3), such an ORF entry <span class="bcp14">MUST</span> be
+          removed.<a href="#section-4-5.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-5.3">Match (1 bit):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-5.4">The value is PERMIT (0) or DENY (1) as described in
+          <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>. For the purpose of this document, only the
+          DENY value is permitted. This bit <span class="bcp14">MUST</span> be set to DENY (1). If Match =
+          0, the entry <span class="bcp14">MUST</span> be discarded and a warning <span class="bcp14">MUST</span> be sent to the
+          operator.<a href="#section-4-5.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-5.5">Overload VPN routes process method ("O-bit", 1 bit):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-5.6">If the value is set
+          to 0, it means the receiver of such message <span class="bcp14">MUST</span> withdraw all
+          previously advertised overload VPN routes that match the ORF's
+          type-specific part. If the value is set to 1, it means the sender of
+          the VPN Prefix ORF message will refuse to accept VPN routes matching
+          the overload criteria and that the receiver of the VPN Prefix ORF
+          message <span class="bcp14">MUST NOT</span> announce VPN routes matching the overload criteria.
+          The default value is 0. Note well, this bit is specific to the ORF
+          Type introduced by this document.<a href="#section-4-5.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-5.7">Reserved (4 bits):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-5.8">These bits are set to zero and ignored by the
+          receiver.<a href="#section-4-5.8" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-6">The VPN Prefix ORF also contains a type-specific part. The encoding
+      of the type-specific part is shown in <a href="#fig-specific" class="auto internal xref">Figure 2</a>.<a href="#section-4-6" class="pilcrow">¶</a></p>
+<span id="name-vpn-prefix-orf-type-specifi"></span><div id="fig-specific">
+<figure id="figure-2">
+        <div class="alignLeft art-text artwork" id="section-4-7.1">
+<pre>
+ +-----------------------------------------+
+ |                                         |
+ |             Sequence (4 octets)         |
+ |                                         |
+ +-----------------------------------------+
+ |                                         |
+ |             Length (2 octets)           |
+ |                                         |
+ +-----------------------------------------+
+ |                                         |
+ |      Route Distinguisher (8 octets)     |
+ |                                         |
+ +-----------------------------------------+
+ |                                         |
+ |        Optional TLVs (variable)         |
+ |                                         |
+ +-----------------------------------------+
+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-vpn-prefix-orf-type-specifi" class="selfRef">VPN Prefix ORF Type-Specific Part Encoding</a>
+        </figcaption></figure>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-4-8">
+        <dt id="section-4-8.1">Sequence:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-8.2">Identifies the order in which the VPN Prefix ORF is
+          generated and evaluated. It uniquely identifies a VPN Prefix ORF
+          entry, along with the AFI/SAFI, ORF-Type, and RD.
+          The Sequence <span class="bcp14">SHOULD</span> be noncontiguous to facilitate the insertion of
+          new rules at a later stage, which means the receiver should not
+          assume the sequence numbers are contiguous; a gap in sequence
+          numbers (e.g., receiving sequence N, then N+k, k &gt; 1) is valid.<a href="#section-4-8.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-8.3">Length:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-8.4">Specifies the length of this VPN Prefix ORF entry.<a href="#section-4-8.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-8.5">Route Distinguisher:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-8.6">Distinguishes different user routes. The VPN
+          Prefix ORF filters the VPN routes it intends to send based on RD. If the RD is set to 0, it indicates all VPN
+          prefixes.<a href="#section-4-8.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-8.7">Optional Type-Length-Values (TLVs):</dt>
+        <dd style="margin-left: 1.5em" id="section-4-8.8">
+          <p id="section-4-8.8.1">Carries potential additional
+          information to provide extensibility for the VPN Prefix ORF
+          mechanism. Its format is shown in <a href="#fig-tlv" class="auto internal xref">Figure 3</a>. If one or more TLV(s)
+          is unrecognized, the entire VPN Prefix ORF entry <span class="bcp14">MUST</span> be
+          discarded.<a href="#section-4-8.8.1" class="pilcrow">¶</a></p>
+<span id="name-the-format-of-optional-tlvs"></span><div id="fig-tlv">
+<figure id="figure-3">
+            <div class="alignLeft art-text artwork" id="section-4-8.8.2.1">
+<pre>
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|      Type     |      Length   |       value (variable)        :
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</pre>
+</div>
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<a href="#name-the-format-of-optional-tlvs" class="selfRef">The Format of Optional TLV(s)</a>
+            </figcaption></figure>
+</div>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-9">Note that if the Action field of an ORF entry specifies
+      REMOVE-ALL, the ORF entry does not include the type-specific part.<a href="#section-4-9" class="pilcrow">¶</a></p>
+<p id="section-4-10">When the BGP ROUTE-REFRESH message carries VPN Prefix ORF entries, it
+      <span class="bcp14">MUST</span> be set as follows:<a href="#section-4-10" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-11.1">
+          <p id="section-4-11.1.1">The ORF-Type <span class="bcp14">MUST</span> be set to 66 (VPN Prefix ORF).<a href="#section-4-11.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-11.2">
+          <p id="section-4-11.2.1">The purpose of VPN Prefix ORF is to block unwanted VPN prefixes;
+          therefore, the Match field of a valid entry <span class="bcp14">MUST</span> be set to DENY. VPN
+          routes that do not match any corresponding VPN Prefix ORF entries
+          <span class="bcp14">MUST</span> be imported into the corresponding VRF.<a href="#section-4-11.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-4-12">According to <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>, if any field in a VPN Prefix
+      ORF entry in the message contains an unrecognized value, the entire
+      specified ORF previously received is removed.<a href="#section-4-12" class="pilcrow">¶</a></p>
+<p id="section-4-13">A BGP speaker that is willing to receive ORF entries from its peer,
+      or a BGP speaker that would like to send ORF entries to its peer,
+      advertises this capability by using the Outbound Route Filtering
+      Capability defined in <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>.<a href="#section-4-13" class="pilcrow">¶</a></p>
+<section id="section-4.1">
+        <h3 id="name-source-pe-tlv-including-thr">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-source-pe-tlv-including-thr" class="section-name selfRef">Source PE TLV (Including Three Types)</a>
+        </h3>
+<p id="section-4.1-1">The Source PE TLV is defined to identify the originator of the VPN
+        routes. The sender of the VPN Prefix ORF <span class="bcp14">MUST</span> check for the existence
+        of the Source PE Extended Community (SPE EC; see <a href="#sec-spe-ec" class="auto internal xref">Section 6</a>) on the VPN
+        route being matched. If the SPE EC exists, the sender <span class="bcp14">MUST</span> include its
+        value in the Source PE TLV. Otherwise, the value of Source PE TLV <span class="bcp14">MUST</span>
+        be set to the Next Hop IP Address, which is derived from the Network
+        Address of Next Hop field of the MP_REACH_NLRI attribute, excluding
+        the 8-octet zero-valued RD.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">The Source PE TLV <span class="bcp14">MUST</span> appear, at most, once within an individual ORF
+        entry. If an ORF entry contains multiple Source PE TLVs, the entire
+        ORF entry <span class="bcp14">MUST</span> be ignored.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">The Source PE TLV supports the following types:<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.1-4">
+          <dt id="section-4.1-4.1">IPv4 Source PE TLV:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-4.2">Type = 1, Length = 4 octets, value = Next Hop IP
+            Address in IPv4 format.<a href="#section-4.1-4.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.1-4.3">IPv6 Source PE TLV:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-4.4">Type = 2, Length = 16 octets, value = Next Hop IP
+            Address in IPv6 format (global IPv6 address only).<a href="#section-4.1-4.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.1-4.5">Source PE Identifier TLV:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-4.6">Type = 3, Length = 4 octets, value =
+            the value of ORIGINATOR_ID in the SPE EC.<a href="#section-4.1-4.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+<section id="section-4.2">
+        <h3 id="name-route-target-tlv">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-route-target-tlv" class="section-name selfRef">Route Target TLV</a>
+        </h3>
+<p id="section-4.2-1">The Route Target TLV is defined to identify the RT of the
+        overloaded VPN routes. The Route Target TLV <span class="bcp14">MUST</span> exist in the VPN Prefix
+        ORF entry. The RT and RD can be used together to filter VPN routes if
+        the source VRF contains multiple RTs, and the VPN routes with
+        different RTs <span class="bcp14">MAY</span> be assigned to different VRFs on the receiver.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-2">If this TLV contains only one RT but multiple RTs are configured on
+        the VPN route, the VPN Prefix ORF receiver <span class="bcp14">MUST</span> check whether the RT
+        included in this TLV exists among the configured RTs. If so, it <span class="bcp14">MUST</span>
+        filter out the VPN route.<a href="#section-4.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.2-3">The Route Target TLV is defined as:<a href="#section-4.2-3" class="pilcrow">¶</a></p>
+<ul class="normal ulEmpty">
+<li class="normal ulEmpty" id="section-4.2-4.1">
+            <p id="section-4.2-4.1.1">Type = 4, Length = 8*n octets (where n is the number of RTs
+            associated with the overloaded VPN routes), value = the RT
+            value(s) of the overload VPN routes. If multiple RTs are included,
+            an exact match is required.<a href="#section-4.2-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+<section id="section-4.3">
+        <h3 id="name-route-type-tlv">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-route-type-tlv" class="section-name selfRef">Route Type TLV</a>
+        </h3>
+<p id="section-4.3-1">The Route Type TLV applies to all VPN routes containing a Route Type field,
+        to distinguish between different types of VPN routes and enable more
+        granular control.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.3-2">The encoding of the Route Type TLV is as follows:<a href="#section-4.3-2" class="pilcrow">¶</a></p>
+<ul class="normal ulEmpty">
+<li class="normal ulEmpty" id="section-4.3-3.1">
+            <p id="section-4.3-3.1.1">Type = 5, Length = 1 octet, value = the value of Route Type
+            field of the overload routes.<a href="#section-4.3-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</section>
+</div>
+<section id="section-5">
+      <h2 id="name-the-general-procedures-of-t">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-the-general-procedures-of-t" class="section-name selfRef">The General Procedures of the VPN Prefix ORF Mechanism</a>
+      </h2>
+<section id="section-5.1">
+        <h3 id="name-process-of-the-vpn-prefix-o">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-process-of-the-vpn-prefix-o" class="section-name selfRef">Process of the VPN Prefix ORF Mechanism on the Sender</a>
+        </h3>
+<p id="section-5.1-1">The operation of the VPN Prefix ORF mechanism on each sender is
+        independent. Each sender makes a local judgment to determine whether
+        it needs to send a VPN Prefix ORF message to its upstream peer.
+        Operators can configure the algorithms according to their specific
+        circumstances.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">This section specifies procedures for a receiving BGP speaker to
+        process VPN route information received from a BGP speaker that sends
+        VPN routes. The VPN route information includes VPN routes and
+        associated RDs. The receiving BGP speaker
+        determines the newly received VPN routes and evaluates whether
+        installation of those routes would cause the configured VPN route
+        limit for the associated VRF to be exceeded.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<p id="section-5.1-3">If the configured VPN route limit for a VRF is exceeded, the
+        receiving BGP speaker <span class="bcp14">SHOULD</span> send a VPN Prefix ORF message to the BGP
+        speaker that sends VPN routes to request that transmission of the
+        identified VPN routes cease.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+<p id="section-5.1-4">Before originating a VPN Prefix ORF message, the receiving BGP
+        speaker <span class="bcp14">MUST</span> compare the RTs associated with the
+        affected VPN routes against the import RTs configured on other VRFs of
+        the device. If any RT associated with a VPN route is also imported by
+        another VRF, it <span class="bcp14">MUST NOT</span> originate a VPN Prefix ORF message for that
+        route. The procedures described in this section apply to iBGP peers
+        within the same Autonomous System (AS). VPN route identification is
+        based on the RD. VPN Prefix ORF information is carried using ORF
+        entries within a ROUTE-REFRESH message.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1-5">The receiving BGP speaker includes the following information in the
+        VPN Prefix ORF message:<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-6.1">
+            <p id="section-5.1-6.1.1">ORF entries carried within a ROUTE-REFRESH message.<a href="#section-5.1-6.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-6.2">
+            <p id="section-5.1-6.2.1">An Action field in each ORF entry indicating that the BGP
+            speaker requests installation of the specified outbound route
+            filter.<a href="#section-5.1-6.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-6.3">
+            <p id="section-5.1-6.3.1">A Match field in each ORF entry indicating that VPN route
+            updates matching the specified ORF entry are to be denied.<a href="#section-5.1-6.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-6.4">
+            <p id="section-5.1-6.4.1">An RD value identifying the affected VPN routes, encoded in the
+            type-specific portion of the ORF entry. If multiple VRFs on a PE
+            import VPN routes associated with the same RD, and only a subset
+            of those VRFs exceed their configured route limits, the PE <span class="bcp14">MUST NOT</span> originate a VPN Prefix ORF entry for that RD.<a href="#section-5.1-6.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.1-7">When the VPN Prefix ORF mechanism is triggered, the VPN Prefix ORF
+        sender <span class="bcp14">MUST</span> send alarm information to network operators.<a href="#section-5.1-7" class="pilcrow">¶</a></p>
+<p id="section-5.1-8">The procedures for senders of VPN Prefix ORF entries are described
+        below:<a href="#section-5.1-8" class="pilcrow">¶</a></p>
+<div class="breakable lang-pseudocode sourcecode" id="section-5.1-9">
+<pre>
+S01. When VPN routes with a specific RD are installed in
+     multiple VRFs, for each VRF v {
+S02.     If (the total number of received prefixes + the number
+         of prefixes already in VRF v exceeds its configured
+         prefix limit) {
+S03.         RT_set = the set of Route Targets that were to be
+             imported into VRF v.
+S04.         overload_RD_source_pairs = all &lt;RD, source PE&gt;
+             tuples from the newly received routes that were
+             sent for incorporation into VRF v.
+
+             // Check if any RT in RT_set is also imported by
+                another VRF that has NOT exceeded its limit
+S05.         conflict_exists = FALSE;
+S06.         For each RT r in RT_set {
+S07.             For each other VRF u on the VPN Prefix ORF sender {
+S08.                 If (r is in the import RT list of VRF u) {
+S09.                     conflict_exists = TRUE;
+S09a.                    break;
+S10.                 }
+S11.             }
+S12.         }
+
+S13.         If (conflict_exists == TRUE) {
+S14.             // Cannot send ORF: would block routes needed
+                    by non-overloaded VRFs
+S15.             Send warning message to the operator.
+                 Break the outermost loops;
+S16.         }
+
+S17.         // Safe to send ORF entries
+S18.         For each &lt;RD_x, PE_y&gt; in overload_RD_source_pairs {
+S19.             Collect all RTs carried by routes with RD=RD_x
+                 from source PE_y that are imported into VRF v.
+
+S20.             Construct a VPN Prefix ORF entry with:
+S21.                 Action = ADD,
+S22.                 Match = DENY,
+S23.                 O-bit = 0,
+S24.                 Sequence = Generate unique Sequence number,
+S25.                 Route Distinguisher = RD_x,
+S26.                 Optional TLVs include:
+S27.                     Source PE TLV = PE_y,
+S28.                     Route Target TLV = RT_list.
+
+S29.             Send a BGP ROUTE-REFRESH message containing this
+                 ORF entry to the upstream BGP peer (e.g., RR).
+S30.             Send an alarm message to the operator indicating
+                 VRF v overload and ORF transmission.
+S31.         }
+S32.     } Else {
+S33.         // No overload in this VRF; no ORF triggered
+S34.         Continue normal route processing.
+S35.     }
+S36. }
+</pre><a href="#section-5.1-9" class="pilcrow">¶</a>
+</div>
+<section id="section-5.1.1">
+          <h4 id="name-intra-domain-scenarios-and-">
+<a href="#section-5.1.1" class="section-number selfRef">5.1.1. </a><a href="#name-intra-domain-scenarios-and-" class="section-name selfRef">Intra-domain Scenarios and Solutions</a>
+          </h4>
+<p id="section-5.1.1-1">For intra-AS VPN deployment, there are two scenarios:<a href="#section-5.1.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1.1-2.1">
+              <p id="section-5.1.1-2.1.1">unique RD (per VPN, per PE)<a href="#section-5.1.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-5.1.1-2.2">
+              <p id="section-5.1.1-2.2.1">the same RD (per VPN, same on all PEs)<a href="#section-5.1.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-5.1.1-3">Detailed descriptions about the above solutions are provided in
+          <a href="#app-scenarios" class="auto internal xref">Appendix A</a>.<a href="#section-5.1.1-3" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-5.2">
+        <h3 id="name-process-of-the-vpn-prefix-or">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-process-of-the-vpn-prefix-or" class="section-name selfRef">Process of the VPN Prefix ORF Mechanism on the Receiver</a>
+        </h3>
+<p id="section-5.2-1">The VPN Prefix ORF is primarily used to block unwanted BGP updates.
+        When the receiver receives a VPN Prefix ORF entry, it <span class="bcp14">MUST</span> first
+        check whether the Match field is DENY.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">If the Match field is PERMIT, the entry <span class="bcp14">MUST</span> be discarded and a
+        warning <span class="bcp14">MUST</span> be sent to the operator.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+<p id="section-5.2-3">The default entry for the VPN Prefix ORF type permits all routes;
+        that is, all routes that do not match the existing entries in
+        the VPN Prefix ORF table shall be advertised. The following procedures
+        will only be evaluated when the Match field is DENY.<a href="#section-5.2-3" class="pilcrow">¶</a></p>
+<p id="section-5.2-4">The receiver of VPN Prefix ORF entries (which may be an RR, ASBR,
+        or PE) performs the following actions upon receiving a VPN Prefix ORF
+        entry from its BGP peer:<a href="#section-5.2-4" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-5.2-5">
+<pre>
+S01. The receiver checks the combination of &lt;AFI/SAFI, ORF-Type,
+     Sequence, Route Distinguisher&gt; in the received VPN Prefix
+     ORF entry.
+S02. If (Action == ADD) {
+S03.     If (entry exists) {
+             Replace existing entry.
+         }
+S04.     else {
+             Add new entry.
+         }
+     }
+S05. else if (Action == REMOVE) {
+S06.     If (entry exists) {
+             Remove entry.
+         }
+     }
+S07. else if (Action == REMOVE-ALL) {
+         Remove all matching VPN Prefix ORF entries.
+     }
+S08. else {
+         Handle as malformed or unsupported Action.
+     }
+</pre><a href="#section-5.2-5" class="pilcrow">¶</a>
+</div>
+<p id="section-5.2-6">The filtering conditions for stored VPN Prefix ORF entries include
+        the RD and RT of the overloaded VPN Prefix Route.<a href="#section-5.2-6" class="pilcrow">¶</a></p>
+<p id="section-5.2-7">If the SPE EC is not attached to the BGP UPDATE message for the VPN
+        prefixes, the receiver <span class="bcp14">MUST</span> use the Next Hop IP Address or the
+        ORIGINATOR_ID attribute as the originator of the VPN prefix to match against the VPN
+        Prefix ORF entry.<a href="#section-5.2-7" class="pilcrow">¶</a></p>
+<p id="section-5.2-8">After installing the filter entries for outbound VPN prefixes, the
+        receiver performs the following actions before sending VPN
+        routes:<a href="#section-5.2-8" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-5.2-9">
+<pre>
+S01. The receiver checks if there are matching filtering conditions
+     in the VPN Prefix ORF table for the VPN routes.
+S02. If (no matching filtering conditions exist) {
+S03.     The receiver sends the VPN routes.
+S04. } else {
+S05.     If (the O-bit is set to 0) {
+S06.         The receiver withdraws all the VPN routes identified
+             by RD, RT, and any relevant information in the optional
+             TLVs within the entry, and stops sending the
+             corresponding VPN routes to the sender of the VPN
+             Prefix ORF entry.
+S07.     } else {
+S08.         The receiver stops sending the newly learned matched VPN
+             routes according to the value of RD, RT, and any
+             relevant information in optional TLVs within the entry
+             to the sender of the VPN Prefix ORF entry.
+
+S09. }
+}
+</pre><a href="#section-5.2-9" class="pilcrow">¶</a>
+</div>
+<p id="section-5.2-10">The procedure above can be used for route-refresh processing after
+        receiving an ORF update and the usual VPN route propagation. A change
+        to the ORF entries triggers a rescan of the relevant routing
+        information, followed by a route refresh. In contrast, regular
+        individual VPN route updates are only subject to matching against the
+        existing ORF rules.<a href="#section-5.2-10" class="pilcrow">¶</a></p>
+<p id="section-5.2-11">The route-refresh procedure as specified in <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span> is
+        modified in the presence of a VPN Prefix ORF type
+        entry with the O-bit set to 1. The receiver is required to keep track of
+        routes matching the ORF entries with the O-bit set to 1 that have already been
+        sent to the peer before those ORF entries were received and
+        continue to advertise them even if denied by those ORF entries during
+        both route-refresh processing and subsequent updates received for
+        those routes.<a href="#section-5.2-11" class="pilcrow">¶</a></p>
+</section>
+</section>
+<div id="sec-spe-ec">
+<section id="section-6">
+      <h2 id="name-source-pe-extended-communit">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-source-pe-extended-communit" class="section-name selfRef">Source PE Extended Community</a>
+      </h2>
+<p id="section-6-1">The Next Hop IP Address does not always identify the source as seen in the following
+      scenarios:<a href="#section-6-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-2.1">
+          <p id="section-6-2.1.1">A PE <span class="bcp14">MAY</span> have multiple addresses, so that its BGP peer <span class="bcp14">MAY</span>
+          receive several different Next Hop IP Addresses from the same
+          source.<a href="#section-6-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-2.2">
+          <p id="section-6-2.2.1">In an Option B inter-domain scenario, the ASBR will change the
+          Next Hop IP Address.<a href="#section-6-2.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-6-3">ORIGINATOR_ID is a non-transitive attribute generated by an RR to
+      identify the source, but ORIGINATOR_ID cannot be advertised outside the
+      local AS. To address these scenarios, this section defines a new
+      Extended Community, the Source PE Extended Community (SPE EC), which is
+      designed to transmit the identifier of the source PE. The value of the
+      SPE EC can be set by the source PE, RR, or Autonomous System Border Router (ASBR). Once set and attached to a BGP UPDATE message, its value
+      <span class="bcp14">MUST NOT</span> be altered along the advertisement path.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-4">The format of the SPE EC is shown in <a href="#fig-spe-ec" class="auto internal xref">Figure 4</a>.<a href="#section-6-4" class="pilcrow">¶</a></p>
+<span id="name-the-format-of-spe-ec"></span><div id="fig-spe-ec">
+<figure id="figure-4">
+        <div class="alignLeft art-text artwork" id="section-6-5.1">
+<pre>
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|  Type (0x03)  |Sub-Type (0x0a)|          ORIGINATOR_ID        :
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+:     ORIGINATOR_ID (cont.)     |            Reserved           :
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</pre>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-the-format-of-spe-ec" class="selfRef">The Format of SPE EC</a>
+        </figcaption></figure>
+</div>
+<p id="section-6-6">Where:<a href="#section-6-6" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-6-7">
+        <dt id="section-6-7.1">Type (8 bits):</dt>
+        <dd style="margin-left: 1.5em" id="section-6-7.2">Set to 0x03 (Transitive Opaque Extended Community).<a href="#section-6-7.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-7.3">Sub-Type (8 bits):</dt>
+        <dd style="margin-left: 1.5em" id="section-6-7.4">Specifies the sub-type value assigned by IANA in the
+          "Transitive Opaque Extended Community Sub-Types" registry
+          (0x0a).<a href="#section-6-7.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-7.5">ORIGINATOR_ID (32 bits):</dt>
+        <dd style="margin-left: 1.5em" id="section-6-7.6">Specifies the identifier of the source
+          PE.<a href="#section-6-7.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-6-7.7">Reserved (16 bits):</dt>
+        <dd style="margin-left: 1.5em" id="section-6-7.8">The sender <span class="bcp14">MUST</span> set the Reserved field to 0, and
+          a receiver <span class="bcp14">MUST</span> ignore the Reserved field.<a href="#section-6-7.8" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-6-8">An RR/ASBR <span class="bcp14">SHOULD</span> perform the following actions:<a href="#section-6-8" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-9.1">
+          <p id="section-6-9.1.1">Check for the existence of the SPE EC. If it exists, the RR/ASBR
+          <span class="bcp14">MUST NOT</span> change it.<a href="#section-6-9.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-9.2">
+          <p id="section-6-9.2.1">If the SPE EC does not exist, check for the existence of the
+          ORIGINATOR_ID. If it exists, put it into the SPE EC.<a href="#section-6-9.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-9.3">
+          <p id="section-6-9.3.1">If the ORIGINATOR_ID does not exist, put the router-id of the
+          source PE into the SPE EC.<a href="#section-6-9.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-6-10">This section extends route-reflection behaviors, meaning that if
+      support for this feature extension is required, the RR <span class="bcp14">MUST</span> perform the
+      additional actions specified above.<a href="#section-6-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-op-exp">
+<section id="section-7">
+      <h2 id="name-operational-and-experimenta">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-operational-and-experimenta" class="section-name selfRef">Operational and Experimental Considerations</a>
+      </h2>
+<section id="section-7.1">
+        <h3 id="name-experimental-scope-and-topo">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-experimental-scope-and-topo" class="section-name selfRef">Experimental Scope and Topology</a>
+        </h3>
+<p id="section-7.1-1">This document specifies an experimental mechanism. The intended
+        scope of the experiment is intra-domain deployment where VPN routes
+        from multiple VRFs are exchanged over a shared BGP session. The
+        experiment focuses on whether a VPN Prefix ORF can be used to filter VPN
+        route overload for a specific VRF or a specific set of RD, RT, source
+        PE, and Route Type information without negatively affecting
+        non-overloaded VRFs.<a href="#section-7.1-1" class="pilcrow">¶</a></p>
+<p id="section-7.1-2"><a href="#fig-topology" class="auto internal xref">Figure 5</a> illustrates a general intra-domain topology that can be
+        used to evaluate the VPN Prefix ORF mechanism.<a href="#section-7.1-2" class="pilcrow">¶</a></p>
+<span id="name-intra-domain-network-topolo"></span><div id="fig-topology">
+<figure id="figure-5">
+          <div class="alignLeft art-text artwork" id="section-7.1-3.1">
+<pre>
+ +----------------------------------------------------------------+
+ |    +-------+                                       +-------+   |
+ |    |  PE1  +----------------+    +-----------------+  PE4  |   |
+ |    +-------+                |    |                 +-------+   |
+ |                             |    |                             |
+ |                             |    |                             |
+ |                           +-+----+-+                           |
+ |                           |   RR   |                           |
+ |                           +-+----+-+                           |
+ |                             |    |                             |
+ |                             |    |                             |
+ |    +-------+                |    |                 +-------+   |
+ |    |  PE2  +----------------+    +-----------------+  PE3  |   |
+ |    +-------+                                       +-------+   |
+ |                                                                |
+ |                             AS 100                             |
+ +----------------------------------------------------------------+
+</pre>
+</div>
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<a href="#name-intra-domain-network-topolo" class="selfRef">Intra-domain Network Topology</a>
+          </figcaption></figure>
+</div>
+<p id="section-7.1-4">This topology can be used to verify the following:<a href="#section-7.1-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-7.1-5.1">
+            <p id="section-7.1-5.1.1">whether the VPN Prefix ORF mechanism can block overload routes
+            in intra-domain scenarios.<a href="#section-7.1-5.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.1-5.2">
+            <p id="section-7.1-5.2.1">whether the VPN Prefix ORF mechanism conflicts with an existing
+            mechanism and causes failure.<a href="#section-7.1-5.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.1-5.3">
+            <p id="section-7.1-5.3.1">whether the quota value leads to route flapping.<a href="#section-7.1-5.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-7.1-6">To achieve the finer control of VPN prefixes, the VPN Prefix ORF
+        mechanism needs both the sender and receiver of such a message to support
+        the procedures described in this document. It influences only the
+        advertisement and withdrawal of overloaded routes and has no impact on
+        other non-matched VPN routes. It can promptly reduce the burden on the
+        receiver of the VPN routes of receiving and parsing the overloaded
+        routes. If the sender does not support or does not honor the VPN
+        Prefix ORF signal, the overloaded PE will still need to parse the
+        incoming BGP messages, and the behavior falls back to the existing
+        local protection mechanisms. Therefore, the experiment needs to assess
+        both cases: peers that honor VPN Prefix ORF entries and peers that do
+        not.<a href="#section-7.1-6" class="pilcrow">¶</a></p>
+<p id="section-7.1-7">In order to reduce configuration complexity, it is <span class="bcp14">RECOMMENDED</span>
+        that PEs within the network use the same formula to calculate the
+        quota value, starting with the basic mode and progressing to the
+        granular mode (see <a href="#sec-quota" class="auto internal xref">Section 7.2</a>). Once such mechanism is triggered,
+        it is <span class="bcp14">RECOMMENDED</span> that the operator identify the source of
+        overloaded VPN routes, based on the VPN Prefix ORF message, to find
+        the root cause of overloaded VPN routes (malicious injection, erroneous
+        manual configuration, etc.), eliminate the advertisements of the
+        overloaded VPN routes at the source, and recover the advertisement of
+        VPN routes into normal states.<a href="#section-7.1-7" class="pilcrow">¶</a></p>
+<p id="section-7.1-8">The algorithm that triggers the VPN Prefix ORF may lead to some CPU
+        consumption on the BGP speaker, but it depends on the implementation
+        of such algorithm. Actually, it requires only the judgment whether
+        the overloaded VPN routes are required also by other VRFs on the same
+        device. The implementation of this mechanism should provide
+        flexibility in controlling the advertisement of VPN Prefix ORF messages
+        and the withdrawal methods for the overloaded VPN routes, based on
+        the description in this document.<a href="#section-7.1-8" class="pilcrow">¶</a></p>
+</section>
+<div id="sec-quota">
+<section id="section-7.2">
+        <h3 id="name-quota-value-calculation">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-quota-value-calculation" class="section-name selfRef">Quota Value Calculation</a>
+        </h3>
+<p id="section-7.2-1">The VPN Prefix ORF mechanism is designed for intra-domain BGP/MPLS
+        IP VPN <span>[<a href="#RFC4364" class="cite xref">RFC4364</a>]</span> and EVPN
+        <span>[<a href="#RFC7432" class="cite xref">RFC7432</a>]</span> deployments where multiple VRFs on a PE
+        router exchange VPN routes via a single shared iBGP session
+        (typically with an RR).<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">This mechanism operates in two modes:<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-7.2-3">
+          <dt id="section-7.2-3.1">Basic mode:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-3.2">Triggered solely by local VRF-level prefix limits.
+            No per-source quota configuration is required. In this mode, the
+            PE sends a VPN Prefix ORF only if all VRFs that import the same
+            RT(s) have exceeded their respective prefix limits.<a href="#section-7.2-3.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-3.3">Granular mode (optional):</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-3.4">Enabled when operators configure quotas 
+            per &lt;RD, source PE&gt; via their
+            Network Management System (NMS) or Command-Line Interface (CLI).
+            This enables finer-grained
+            control, allowing ORF triggering even if only one VRF exceeds its
+            limit while others sharing the same RT remain non-overloaded,
+            provided that the overload routes originate from a specific
+            source.<a href="#section-7.2-3.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-7.2-4">Quota is a threshold to limit the number of VPN routes under
+        specific granularities (such as &lt;PE&gt;). In deployment, quota
+        values <span class="bcp14">SHOULD</span> be set and delivered by the NMS.<a href="#section-7.2-4" class="pilcrow">¶</a></p>
+<p id="section-7.2-5">When the granular mode is enabled, an operator may configure a
+        quota for each &lt;RD, source PE&gt; tuple imported into a VRF. This
+        quota represents the maximum number of prefixes allowed from that
+        specific source for the given RD.<a href="#section-7.2-5" class="pilcrow">¶</a></p>
+<p id="section-7.2-6">The quota value can be derived based on historical traffic
+        patterns, Service Level Agreements (SLAs), or static provisioning via
+        NMS/CLI. It is not a prerequisite for the VPN Prefix ORF mechanism to
+        operate; the mechanism defaults to VRF-level prefix-limit enforcement
+        if no per-source quotas are configured.<a href="#section-7.2-6" class="pilcrow">¶</a></p>
+<p id="section-7.2-7">If the quota value is set to (VRF prefix limit/the number of PEs),
+        whenever new PE access is added to the network, the quota value <span class="bcp14">SHOULD</span>
+        be reevaluated or adjusted accordingly.<a href="#section-7.2-7" class="pilcrow">¶</a></p>
+<p id="section-7.2-8">To avoid frequent changes to the quota value, the value <span class="bcp14">SHOULD</span> be
+        set based on the following formula:<a href="#section-7.2-8" class="pilcrow">¶</a></p>
+<p id="section-7.2-9">Quota = MIN[(Adjust Coefficient)*&lt;PE,CE Prefix
+        Limit&gt;*&lt;Number of PEs within the VPN, includes the possibility
+        of expansion in the future&gt;, Local VRF Prefix Limit]<a href="#section-7.2-9" class="pilcrow">¶</a></p>
+<p id="section-7.2-10">It should be noted that the above formula is only an example;
+        operators can use different formulas based on actual needs in the
+        management plane.<a href="#section-7.2-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-7.3">
+        <h3 id="name-withdrawal-of-vpn-prefix-or">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-withdrawal-of-vpn-prefix-or" class="section-name selfRef">Withdrawal of VPN Prefix ORF Entries</a>
+        </h3>
+<p id="section-7.3-1">When the VPN Prefix ORF mechanism is triggered, the device <span class="bcp14">SHOULD</span>
+        notify the network operator.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-2">Withdrawal of VPN Prefix ORF entries is manually initiated and
+        requires the following conditions:<a href="#section-7.3-2" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-7.3-3">
+          <li id="section-7.3-3.1">
+            <p id="section-7.3-3.1.1">The network operator has confirmed that the overload condition
+            causing the VRF route limit to be exceeded has been resolved.<a href="#section-7.3-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-7.3-3.2">
+            <p id="section-7.3-3.2.1">The network operator has identified the VPN Prefix ORF entry to
+            be withdrawn. Devices <span class="bcp14">SHOULD</span> maintain records of originated VPN Prefix
+            ORF entries for this purpose.<a href="#section-7.3-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-7.3-4">To withdraw VPN Prefix ORF entries, the operator configures the
+        originating device to send a VPN Prefix ORF entry with the Action
+        field set to REMOVE or REMOVE-ALL. The withdrawal request <span class="bcp14">MUST</span> include
+        sufficient information to identify the target ORF entry. Automatic
+        withdrawal of VPN Prefix ORF entries is not defined.<a href="#section-7.3-4" class="pilcrow">¶</a></p>
+</section>
+<section id="section-7.4">
+        <h3 id="name-potential-operational-chall">
+<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-potential-operational-chall" class="section-name selfRef">Potential Operational Challenges</a>
+        </h3>
+<p id="section-7.4-1">Since this document specifies an experimental mechanism, deployment
+        experience is needed to determine whether the benefits of the VPN Prefix
+        ORF outweigh the potential operational risks. Operators have different
+        views on whether dynamically suppressing VPN routes based on VPN
+        Prefix ORF entries is beneficial or potentially dangerous. Therefore,
+        the experiment is expected to assess the following operational
+        challenges:<a href="#section-7.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-7.4-2.1">
+            <p id="section-7.4-2.1.1">The experiment needs to assess the risk of over-filtering.
+            Incorrect selection of the RD, RT, source PE, or Route Type may
+            cause VPN Prefix ORF entries to filter routes that are still
+            required by one or more non-overloaded VRFs.<a href="#section-7.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.4-2.2">
+            <p id="section-7.4-2.2.1">The experiment needs to assess the potential service impact of
+            withdrawing or filtering matched VPN routes.<a href="#section-7.4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.4-2.3">
+            <p id="section-7.4-2.3.1">The experiment needs to assess whether the quota value and the
+            trigger conditions may cause route oscillation or frequent
+            generation and removal of VPN Prefix ORF entries.<a href="#section-7.4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.4-2.4">
+            <p id="section-7.4-2.4.1">The experiment needs to assess the interaction with existing
+            mechanisms, including RTC, Address Prefix ORF, CP-ORF, BGP Maximum
+            Prefix, route refresh, and local VRF import policy. The mechanism
+            should not cause unexpected suppression of routes that are
+            controlled by these existing mechanisms.<a href="#section-7.4-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.4-2.5">
+            <p id="section-7.4-2.5.1">The experiment needs to assess whether local independent
+            triggering causes excessive ORF updates or duplicate or inconsistent
+            filtering of VPN routes.<a href="#section-7.4-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+<div id="sec-assessment">
+<section id="section-7.5">
+        <h3 id="name-experimental-assessment-cri">
+<a href="#section-7.5" class="section-number selfRef">7.5. </a><a href="#name-experimental-assessment-cri" class="section-name selfRef">Experimental Assessment Criteria</a>
+        </h3>
+<p id="section-7.5-1">The purpose of the experiment is not only to verify that the VPN Prefix
+        ORF can filter VPN routes that match the overload criteria but also
+        to determine whether the mechanism can be operated safely in
+        intra-domain deployments.<a href="#section-7.5-1" class="pilcrow">¶</a></p>
+<p id="section-7.5-2">The experiment <span class="bcp14">SHOULD</span> collect quantitative and qualitative
+        information for at least the following aspects:<a href="#section-7.5-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-7.5-3">
+          <dt id="section-7.5-3.1">Routing stability:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.5-3.2">The experiment <span class="bcp14">SHOULD</span> measure whether the
+            generation, installation, and withdrawal of VPN Prefix ORF entries
+            cause route oscillation, route churn, or unexpected loss and
+            recovery of reachability.<a href="#section-7.5-3.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.5-3.3">CPU and memory impact:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.5-3.4">The experiment <span class="bcp14">SHOULD</span> compare CPU and
+            memory utilization on the overloaded PE and on the BGP speaker
+            that applies the VPN Prefix ORF entries, with and without VPN
+            Prefix ORF enabled, under the same route load.<a href="#section-7.5-3.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.5-3.5">Overall efficiency:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.5-3.6">The experiment <span class="bcp14">SHOULD</span> measure the number of
+            VPN routes received before and after VPN Prefix ORF is
+            applied.<a href="#section-7.5-3.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.5-3.7">Quota tuning and optimization:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.5-3.8">The experiment <span class="bcp14">SHOULD</span> evaluate
+            whether the configured quota formula and trigger thresholds are
+            appropriate for the deployment.<a href="#section-7.5-3.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.5-3.9">Operational complications:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.5-3.10">The experiment <span class="bcp14">SHOULD</span> evaluate
+            whether operators have sufficient information to understand why
+            VPN Prefix ORF entries were generated, which routes were affected,
+            how to troubleshoot the overload condition, and how to safely
+            remove the entries after the root cause has been resolved.<a href="#section-7.5-3.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-7.5-4">The experiment can be considered successful only if the
+        mechanism filters the intended overload VPN routes without causing
+        unacceptable route instability, excessive control-plane overhead,
+        repeated incorrect suppression of non-overloaded VPN routes, or
+        operational complexity that outweighs the benefit of the
+        mechanism.<a href="#section-7.5-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<section id="section-8">
+      <h2 id="name-security-considerations">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-8-1">Security considerations for this work are the same as what is
+      documented in <span>[<a href="#RFC4271" class="cite xref">RFC4271</a>]</span>.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">A compromised or misconfigured BGP peer could potentially send an
+      excessive number of VPN Prefix ORF entries. Since these entries are
+      processed on the VPN Prefix ORF receiver, an unbounded number of VPN
+      Prefix ORF entries could consume excessive system resources (CPU cycles
+      for route filtering and memory for storing the entries). On devices that
+      support the VPN Prefix ORF mechanism, it is necessary to enforce a
+      per-peer limit on the number of VPN Prefix ORF entries. Once this limit
+      is exceeded, this device will ignore all newly received VPN Prefix ORF
+      entries to prioritize its own stability, rather than continuously
+      processing new filter rules advertised by the peer.<a href="#section-8-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-9">
+      <h2 id="name-iana-considerations">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="iana">
+<section id="section-9.1">
+        <h3 id="name-vpn-prefix-orf">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-vpn-prefix-orf" class="section-name selfRef">VPN Prefix ORF</a>
+        </h3>
+<p id="section-9.1-1">This document defines a new ORF type named "VPN
+        Prefix Outbound Route Filter (VPN Prefix ORF)". IANA has assigned
+        value 66 for this type in the "BGP Outbound Route Filtering (ORF)
+        Types" registry within the "Border Gateway Protocol (BGP) Parameters"
+        registry group.<a href="#section-9.1-1" class="pilcrow">¶</a></p>
+<span id="name-vpn-prefix-orf-2"></span><table class="center" id="table-2">
+          <caption>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-vpn-prefix-orf-2" class="selfRef">VPN Prefix ORF</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Value</th>
+              <th class="text-left" rowspan="1" colspan="1">Description</th>
+              <th class="text-left" rowspan="1" colspan="1">Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">66</td>
+              <td class="text-left" rowspan="1" colspan="1">VPN Prefix ORF</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<section id="section-9.2">
+        <h3 id="name-vpn-prefix-orf-tlv-types">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-vpn-prefix-orf-tlv-types" class="section-name selfRef">VPN Prefix ORF TLV Types</a>
+        </h3>
+<p id="section-9.2-1">IANA has created the "VPN Prefix ORF TLV Type" registry within
+        the "Border Gateway Protocol (BGP) Parameters" registry group. The
+        registration procedures for this registry, per <span>[<a href="#RFC8126" class="cite xref">RFC8126</a>]</span>,
+        are as follows:<a href="#section-9.2-1" class="pilcrow">¶</a></p>
+<span id="name-vpn-prefix-orf-tlv-types-re"></span><table class="center" id="table-3">
+          <caption>
+<a href="#table-3" class="selfRef">Table 3</a>:
+<a href="#name-vpn-prefix-orf-tlv-types-re" class="selfRef">VPN Prefix ORF TLV Types Registration Procedures</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Range</th>
+              <th class="text-left" rowspan="1" colspan="1">Registration Procedures</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">0-127</td>
+              <td class="text-left" rowspan="1" colspan="1">IETF Review</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">128-255</td>
+              <td class="text-left" rowspan="1" colspan="1">First Come First Served</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-9.2-3">IANA has made the following initial assignments:<a href="#section-9.2-3" class="pilcrow">¶</a></p>
+<span id="name-vpn-prefix-orf-tlv-types-2"></span><table class="center" id="table-4">
+          <caption>
+<a href="#table-4" class="selfRef">Table 4</a>:
+<a href="#name-vpn-prefix-orf-tlv-types-2" class="selfRef">VPN Prefix ORF TLV Types</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Value</th>
+              <th class="text-left" rowspan="1" colspan="1">Description</th>
+              <th class="text-left" rowspan="1" colspan="1">Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">0</td>
+              <td class="text-left" rowspan="1" colspan="1">Reserved</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">1</td>
+              <td class="text-left" rowspan="1" colspan="1">IPv4 Source PE TLV</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">2</td>
+              <td class="text-left" rowspan="1" colspan="1">IPv6 Source PE TLV</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">3</td>
+              <td class="text-left" rowspan="1" colspan="1">Source PE Identifier TLV</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">4</td>
+              <td class="text-left" rowspan="1" colspan="1">Route Target TLV</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">5</td>
+              <td class="text-left" rowspan="1" colspan="1">Route Type TLV</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">6-255</td>
+              <td class="text-left" rowspan="1" colspan="1">Unassigned</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+<section id="section-9.3">
+        <h3 id="name-source-pe-extended-community">
+<a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-source-pe-extended-community" class="section-name selfRef">Source PE Extended Community</a>
+        </h3>
+<p id="section-9.3-1">IANA has registered the following sub-type in the "Transitive
+        Opaque Extended Community Sub-Types" registry within the "Border
+        Gateway Protocol (BGP) Extended Communities" registry group:<a href="#section-9.3-1" class="pilcrow">¶</a></p>
+<span id="name-source-pe-extended-community-2"></span><table class="center" id="table-5">
+          <caption>
+<a href="#table-5" class="selfRef">Table 5</a>:
+<a href="#name-source-pe-extended-community-2" class="selfRef">Source PE Extended Community</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Sub-Type Value</th>
+              <th class="text-left" rowspan="1" colspan="1">Name</th>
+              <th class="text-left" rowspan="1" colspan="1">Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">0x0a</td>
+              <td class="text-left" rowspan="1" colspan="1">Source PE Extended Community</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+<section id="section-9.4">
+        <h3 id="name-common-part-of-orf-entry">
+<a href="#section-9.4" class="section-number selfRef">9.4. </a><a href="#name-common-part-of-orf-entry" class="section-name selfRef">Common Part of ORF Entry</a>
+        </h3>
+<p id="section-9.4-1">IANA has created the "ORF Entry Bits" registry within the
+        "Border Gateway Protocol (BGP) Parameters" registry group. The
+        registration procedure for this registry is IETF Review.<a href="#section-9.4-1" class="pilcrow">¶</a></p>
+<p id="section-9.4-2">IANA has made the following initial assignments:<a href="#section-9.4-2" class="pilcrow">¶</a></p>
+<span id="name-orf-entry-bits"></span><table class="center" id="table-6">
+          <caption>
+<a href="#table-6" class="selfRef">Table 6</a>:
+<a href="#name-orf-entry-bits" class="selfRef">ORF Entry Bits</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Bit Position</th>
+              <th class="text-left" rowspan="1" colspan="1">Name</th>
+              <th class="text-left" rowspan="1" colspan="1">Description</th>
+              <th class="text-left" rowspan="1" colspan="1">Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">0-1</td>
+              <td class="text-left" rowspan="1" colspan="1">Action</td>
+              <td class="text-left" rowspan="1" colspan="1">The value of this field is 0 for ADD, 1 for REMOVE, and 2 for REMOVE‑ALL.</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">2</td>
+              <td class="text-left" rowspan="1" colspan="1">Match</td>
+              <td class="text-left" rowspan="1" colspan="1">The value of this field is 0 for PERMIT and 1 for DENY.</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#RFC5291" class="cite xref">RFC5291</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">3</td>
+              <td class="text-left" rowspan="1" colspan="1">Overload VPN routes process method</td>
+              <td class="text-left" rowspan="1" colspan="1">The value of this field is 0 for withdrawing all overload VPN routes and 1 for refusing to receive VPN routes matching the overload criteria. Applies only to VPN Prefix ORF (ORF Type 66).</td>
+              <td class="text-left" rowspan="1" colspan="1">RFC 10101</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">4-7</td>
+              <td class="text-left" rowspan="1" colspan="1">Unassigned</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</section>
+<section id="section-10">
+      <h2 id="name-references">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-10.1">
+        <h3 id="name-normative-references">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3031">[RFC3031]</dt>
+        <dd>
+<span class="refAuthor">Rosen, E.</span>, <span class="refAuthor">Viswanathan, A.</span>, and <span class="refAuthor">R. Callon</span>, <span class="refTitle">"Multiprotocol Label Switching Architecture"</span>, <span class="seriesInfo">RFC 3031</span>, <span class="seriesInfo">DOI 10.17487/RFC3031</span>, <time datetime="2001-01" class="refDate">January 2001</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3031">https://www.rfc-editor.org/info/rfc3031</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4271">[RFC4271]</dt>
+        <dd>
+<span class="refAuthor">Rekhter, Y., Ed.</span>, <span class="refAuthor">Li, T., Ed.</span>, and <span class="refAuthor">S. Hares, Ed.</span>, <span class="refTitle">"A Border Gateway Protocol 4 (BGP-4)"</span>, <span class="seriesInfo">RFC 4271</span>, <span class="seriesInfo">DOI 10.17487/RFC4271</span>, <time datetime="2006-01" class="refDate">January 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4271">https://www.rfc-editor.org/info/rfc4271</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4364">[RFC4364]</dt>
+        <dd>
+<span class="refAuthor">Rosen, E.</span> and <span class="refAuthor">Y. Rekhter</span>, <span class="refTitle">"BGP/MPLS IP Virtual Private Networks (VPNs)"</span>, <span class="seriesInfo">RFC 4364</span>, <span class="seriesInfo">DOI 10.17487/RFC4364</span>, <time datetime="2006-02" class="refDate">February 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4364">https://www.rfc-editor.org/info/rfc4364</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4456">[RFC4456]</dt>
+        <dd>
+<span class="refAuthor">Bates, T.</span>, <span class="refAuthor">Chen, E.</span>, and <span class="refAuthor">R. Chandra</span>, <span class="refTitle">"BGP Route Reflection: An Alternative to Full Mesh Internal BGP (IBGP)"</span>, <span class="seriesInfo">RFC 4456</span>, <span class="seriesInfo">DOI 10.17487/RFC4456</span>, <time datetime="2006-04" class="refDate">April 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4456">https://www.rfc-editor.org/info/rfc4456</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4486">[RFC4486]</dt>
+        <dd>
+<span class="refAuthor">Chen, E.</span> and <span class="refAuthor">V. Gillet</span>, <span class="refTitle">"Subcodes for BGP Cease Notification Message"</span>, <span class="seriesInfo">RFC 4486</span>, <span class="seriesInfo">DOI 10.17487/RFC4486</span>, <time datetime="2006-04" class="refDate">April 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4486">https://www.rfc-editor.org/info/rfc4486</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4684">[RFC4684]</dt>
+        <dd>
+<span class="refAuthor">Marques, P.</span>, <span class="refAuthor">Bonica, R.</span>, <span class="refAuthor">Fang, L.</span>, <span class="refAuthor">Martini, L.</span>, <span class="refAuthor">Raszuk, R.</span>, <span class="refAuthor">Patel, K.</span>, and <span class="refAuthor">J. Guichard</span>, <span class="refTitle">"Constrained Route Distribution for Border Gateway Protocol/MultiProtocol Label Switching (BGP/MPLS) Internet Protocol (IP) Virtual Private Networks (VPNs)"</span>, <span class="seriesInfo">RFC 4684</span>, <span class="seriesInfo">DOI 10.17487/RFC4684</span>, <time datetime="2006-11" class="refDate">November 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4684">https://www.rfc-editor.org/info/rfc4684</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4760">[RFC4760]</dt>
+        <dd>
+<span class="refAuthor">Bates, T.</span>, <span class="refAuthor">Chandra, R.</span>, <span class="refAuthor">Katz, D.</span>, and <span class="refAuthor">Y. Rekhter</span>, <span class="refTitle">"Multiprotocol Extensions for BGP-4"</span>, <span class="seriesInfo">RFC 4760</span>, <span class="seriesInfo">DOI 10.17487/RFC4760</span>, <time datetime="2007-01" class="refDate">January 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4760">https://www.rfc-editor.org/info/rfc4760</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4761">[RFC4761]</dt>
+        <dd>
+<span class="refAuthor">Kompella, K., Ed.</span> and <span class="refAuthor">Y. Rekhter, Ed.</span>, <span class="refTitle">"Virtual Private LAN Service (VPLS) Using BGP for Auto-Discovery and Signaling"</span>, <span class="seriesInfo">RFC 4761</span>, <span class="seriesInfo">DOI 10.17487/RFC4761</span>, <time datetime="2007-01" class="refDate">January 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4761">https://www.rfc-editor.org/info/rfc4761</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5291">[RFC5291]</dt>
+        <dd>
+<span class="refAuthor">Chen, E.</span> and <span class="refAuthor">Y. Rekhter</span>, <span class="refTitle">"Outbound Route Filtering Capability for BGP-4"</span>, <span class="seriesInfo">RFC 5291</span>, <span class="seriesInfo">DOI 10.17487/RFC5291</span>, <time datetime="2008-08" class="refDate">August 2008</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5291">https://www.rfc-editor.org/info/rfc5291</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5292">[RFC5292]</dt>
+        <dd>
+<span class="refAuthor">Chen, E.</span> and <span class="refAuthor">S. Sangli</span>, <span class="refTitle">"Address-Prefix-Based Outbound Route Filter for BGP-4"</span>, <span class="seriesInfo">RFC 5292</span>, <span class="seriesInfo">DOI 10.17487/RFC5292</span>, <time datetime="2008-08" class="refDate">August 2008</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5292">https://www.rfc-editor.org/info/rfc5292</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6074">[RFC6074]</dt>
+        <dd>
+<span class="refAuthor">Rosen, E.</span>, <span class="refAuthor">Davie, B.</span>, <span class="refAuthor">Radoaca, V.</span>, and <span class="refAuthor">W. Luo</span>, <span class="refTitle">"Provisioning, Auto-Discovery, and Signaling in Layer 2 Virtual Private Networks (L2VPNs)"</span>, <span class="seriesInfo">RFC 6074</span>, <span class="seriesInfo">DOI 10.17487/RFC6074</span>, <time datetime="2011-01" class="refDate">January 2011</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6074">https://www.rfc-editor.org/info/rfc6074</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6514">[RFC6514]</dt>
+        <dd>
+<span class="refAuthor">Aggarwal, R.</span>, <span class="refAuthor">Rosen, E.</span>, <span class="refAuthor">Morin, T.</span>, and <span class="refAuthor">Y. Rekhter</span>, <span class="refTitle">"BGP Encodings and Procedures for Multicast in MPLS/BGP IP VPNs"</span>, <span class="seriesInfo">RFC 6514</span>, <span class="seriesInfo">DOI 10.17487/RFC6514</span>, <time datetime="2012-02" class="refDate">February 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6514">https://www.rfc-editor.org/info/rfc6514</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7024">[RFC7024]</dt>
+        <dd>
+<span class="refAuthor">Jeng, H.</span>, <span class="refAuthor">Uttaro, J.</span>, <span class="refAuthor">Jalil, L.</span>, <span class="refAuthor">Decraene, B.</span>, <span class="refAuthor">Rekhter, Y.</span>, and <span class="refAuthor">R. Aggarwal</span>, <span class="refTitle">"Virtual Hub-and-Spoke in BGP/MPLS VPNs"</span>, <span class="seriesInfo">RFC 7024</span>, <span class="seriesInfo">DOI 10.17487/RFC7024</span>, <time datetime="2013-10" class="refDate">October 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7024">https://www.rfc-editor.org/info/rfc7024</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7117">[RFC7117]</dt>
+        <dd>
+<span class="refAuthor">Aggarwal, R., Ed.</span>, <span class="refAuthor">Kamite, Y.</span>, <span class="refAuthor">Fang, L.</span>, <span class="refAuthor">Rekhter, Y.</span>, and <span class="refAuthor">C. Kodeboniya</span>, <span class="refTitle">"Multicast in Virtual Private LAN Service (VPLS)"</span>, <span class="seriesInfo">RFC 7117</span>, <span class="seriesInfo">DOI 10.17487/RFC7117</span>, <time datetime="2014-02" class="refDate">February 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7117">https://www.rfc-editor.org/info/rfc7117</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7432">[RFC7432]</dt>
+        <dd>
+<span class="refAuthor">Sajassi, A., Ed.</span>, <span class="refAuthor">Aggarwal, R.</span>, <span class="refAuthor">Bitar, N.</span>, <span class="refAuthor">Isaac, A.</span>, <span class="refAuthor">Uttaro, J.</span>, <span class="refAuthor">Drake, J.</span>, and <span class="refAuthor">W. Henderickx</span>, <span class="refTitle">"BGP MPLS-Based Ethernet VPN"</span>, <span class="seriesInfo">RFC 7432</span>, <span class="seriesInfo">DOI 10.17487/RFC7432</span>, <time datetime="2015-02" class="refDate">February 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7432">https://www.rfc-editor.org/info/rfc7432</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7543">[RFC7543]</dt>
+        <dd>
+<span class="refAuthor">Jeng, H.</span>, <span class="refAuthor">Jalil, L.</span>, <span class="refAuthor">Bonica, R.</span>, <span class="refAuthor">Patel, K.</span>, and <span class="refAuthor">L. Yong</span>, <span class="refTitle">"Covering Prefixes Outbound Route Filter for BGP-4"</span>, <span class="seriesInfo">RFC 7543</span>, <span class="seriesInfo">DOI 10.17487/RFC7543</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7543">https://www.rfc-editor.org/info/rfc7543</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8277">[RFC8277]</dt>
+        <dd>
+<span class="refAuthor">Rosen, E.</span>, <span class="refTitle">"Using BGP to Bind MPLS Labels to Address Prefixes"</span>, <span class="seriesInfo">RFC 8277</span>, <span class="seriesInfo">DOI 10.17487/RFC8277</span>, <time datetime="2017-10" class="refDate">October 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8277">https://www.rfc-editor.org/info/rfc8277</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9182">[RFC9182]</dt>
+        <dd>
+<span class="refAuthor">Barguil, S.</span>, <span class="refAuthor">Gonzalez de Dios, O., Ed.</span>, <span class="refAuthor">Boucadair, M., Ed.</span>, <span class="refAuthor">Munoz, L.</span>, and <span class="refAuthor">A. Aguado</span>, <span class="refTitle">"A YANG Network Data Model for Layer 3 VPNs"</span>, <span class="seriesInfo">RFC 9182</span>, <span class="seriesInfo">DOI 10.17487/RFC9182</span>, <time datetime="2022-02" class="refDate">February 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9182">https://www.rfc-editor.org/info/rfc9182</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9252">[RFC9252]</dt>
+      <dd>
+<span class="refAuthor">Dawra, G., Ed.</span>, <span class="refAuthor">Talaulikar, K., Ed.</span>, <span class="refAuthor">Raszuk, R.</span>, <span class="refAuthor">Decraene, B.</span>, <span class="refAuthor">Zhuang, S.</span>, and <span class="refAuthor">J. Rabadan</span>, <span class="refTitle">"BGP Overlay Services Based on Segment Routing over IPv6 (SRv6)"</span>, <span class="seriesInfo">RFC 9252</span>, <span class="seriesInfo">DOI 10.17487/RFC9252</span>, <time datetime="2022-07" class="refDate">July 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9252">https://www.rfc-editor.org/info/rfc9252</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-10.2">
+        <h3 id="name-informative-references">
+<a href="#section-10.2" class="section-number selfRef">10.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC8126">[RFC8126]</dt>
+      <dd>
+<span class="refAuthor">Cotton, M.</span>, <span class="refAuthor">Leiba, B.</span>, and <span class="refAuthor">T. Narten</span>, <span class="refTitle">"Guidelines for Writing an IANA Considerations Section in RFCs"</span>, <span class="seriesInfo">BCP 26</span>, <span class="seriesInfo">RFC 8126</span>, <span class="seriesInfo">DOI 10.17487/RFC8126</span>, <time datetime="2017-06" class="refDate">June 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8126">https://www.rfc-editor.org/info/rfc8126</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<div id="app-scenarios">
+<section id="appendix-A">
+      <h2 id="name-intra-domain-scenarios-and-s">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-intra-domain-scenarios-and-s" class="section-name selfRef">Intra-domain Scenarios and Solutions</a>
+      </h2>
+<p id="appendix-A-1">This section describes the workflow of some example scenarios for
+      illustrative purposes.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<div id="app-scenario1">
+<section id="appendix-A.1">
+        <h3 id="name-scenario-1-unique-rd-per-vp">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-scenario-1-unique-rd-per-vp" class="section-name selfRef">Scenario 1: Unique RD (per VPN, per PE)</a>
+        </h3>
+<p id="appendix-A.1-1">In this scenario, PE1-PE4 and RR are iBGP peers. RD is allocated
+        per VPN per PE. The overload VPN routes only carry one RT. The network
+        topology is shown in <a href="#fig-scenario1" class="auto internal xref">Figure 6</a>.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<span id="name-network-topology-of-scenari"></span><div id="fig-scenario1">
+<figure id="figure-6">
+          <div class="alignLeft art-text artwork" id="appendix-A.1-2.1">
+<pre>
+ +----------------------------------------------------------------+
+ |    +-------+                                       +-------+   |
+ |    |  PE1  +----------------+    +-----------------+  PE4  |   |
+ |    +-------+                |    |                 +-------+   |
+ | VPN1(RD11,RT1)              |    |              VPN2(RD42,RT2) |
+ | VPN2(RD12,RT2)              |    |                             |
+ |                           +-+----+-+                           |
+ |                           |   RR   |                           |
+ |                           +-+----+-+                           |
+ |                             |    |                             |
+ |                             |    |                             |
+ |    +-------+                |    |                 +-------+   |
+ |    |  PE2  +----------------+    +-----------------+  PE3  |   |
+ |    +-------+                                       +-------+   |
+ | VPN1(RD21,RT1)                                  VPN1(RD31,RT1) |
+ | VPN2(RD22,RT2,RT1)                              VPN2(RD32,RT2) |
+ |                                                                |
+ |                             AS 100                             |
+ +----------------------------------------------------------------+
+</pre>
+</div>
+<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
+<a href="#name-network-topology-of-scenari" class="selfRef">Network Topology of Scenario 1</a>
+          </figcaption></figure>
+</div>
+<p id="appendix-A.1-3">When PE3 sends an excessive number of VPN routes with RT1, and both
+        PE1 and PE2 import VPN routes with RT1, the process of overload VPN
+        routes will influence performance of VRFs on PEs. PEs and RRs need to
+        have appropriate mechanisms to identify and control the advertising of
+        overload VPN routes.<a href="#appendix-A.1-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="olPercent" id="appendix-A.1-4">
+        <dt>a)</dt>
+<dd id="appendix-A.1-4.1">
+            <p id="appendix-A.1-4.1.1">PE1<a href="#appendix-A.1-4.1.1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-4.1.2">If no quota value is set on PE1 and each VRF on PE1 has a prefix
+        limit, when PE1 receives VPN routes from its BGP peer, it performs the
+        following actions:<a href="#appendix-A.1-4.1.2" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.1-4.1.3">
+<pre>
+S01. If (the prefix limit for VPN1 VRF is exceeded){
+S02.     PE1 sends a VPN Prefix ORF message to the
+         RR and a warning message to the operator.
+         The VPN Prefix ORF message carries the
+         following parameters: RD set to RD31, RT
+         value set to RT1, and source PE set to PE3.
+         The RR processes the overload VPN routes
+         and controls the number of VPN routes based
+         on the value of the O-bit.
+S03. } else {
+S04.     PE1 does not trigger the VPN Prefix ORF
+         mechanism and only performs VPN route
+         filtering for the target VRF.
+S05. }
+</pre><a href="#appendix-A.1-4.1.3" class="pilcrow">¶</a>
+</div>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<aside id="appendix-A.1-5">
+          <p id="appendix-A.1-5.1">NOTE: When the prefix limit for the VPN1 VRF is exceeded, no other
+        VRFs on PE1 import VPN routes with RT1. PE1 sends a VPN Prefix ORF
+        message to the RR and a warning message to the operator.<a href="#appendix-A.1-5.1" class="pilcrow">¶</a></p>
+</aside>
+<ul class="normal ulEmpty">
+<li class="normal ulEmpty" id="appendix-A.1-6.1">
+            <p id="appendix-A.1-6.1.1">If a quota is configured for each &lt;RD31, source PE3&gt; tuple
+        imported into a VRF and each VRF has a prefix limit, when PE1 receives
+        VPN routes from its BGP peer, it performs the following actions:<a href="#appendix-A.1-6.1.1" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.1-6.1.2">
+<pre>
+S01. If (VPN routes associated with &lt;RD31, PE3&gt;
+     tuple exceed the quota) {
+S02.     If (the prefix limit of the VPN1 VRF
+         is not exceeded) {
+S03.         PE1 sends a warning message to the
+             operator, and the VPN Prefix ORF
+             mechanism is not triggered.
+S04.     } else {
+S05.         PE1 generates a BGP ROUTE-REFRESH
+             message containing a VPN Prefix ORF
+             entry with the parameters (RD = RD31,
+             source PE = PE3, RT = RT1), and sends
+             this entry to the RR.
+             The RR processes the overload VPN
+             routes based on the value of the
+             O-bit.
+S06.     }
+S07. }
+</pre><a href="#appendix-A.1-6.1.2" class="pilcrow">¶</a>
+</div>
+</li>
+        </ul>
+<span class="break"></span><dl class="olPercent" id="appendix-A.1-7">
+        <dt>b)</dt>
+<dd id="appendix-A.1-7.1">
+            <p id="appendix-A.1-7.1.1">PE2<a href="#appendix-A.1-7.1.1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-7.1.2">If no quota value is set on PE2 and each VRF on PE2 has a prefix
+        limit, when PE2 receives VPN routes from its BGP peer, it performs the
+        following actions:<a href="#appendix-A.1-7.1.2" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.1-7.1.3">
+<pre>
+S01. If (the prefix limits for both the VPN1 and VPN2 VRFs
+     are exceeded) {
+S02.     PE2 sends a VPN Prefix ORF message to the RR and a
+         warning message to the operator. The VPN Prefix ORF
+         message specifies the RD set to RD31 and the RT
+         value set to RT1. The RR processes the overload VPN
+         routes and controls the number of VPN routes based
+         on the value of the O-bit.
+S03. } else {
+S04.     PE2 does not trigger the VPN Prefix ORF mechanism and
+         only performs VPN route filtering for the target VRF.
+S05. }
+</pre><a href="#appendix-A.1-7.1.3" class="pilcrow">¶</a>
+</div>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<aside id="appendix-A.1-8">
+          <p id="appendix-A.1-8.1">NOTE: PE2 does not directly trigger the VPN Prefix ORF mechanism
+        when the prefix limit of the VPN1 VRF is exceeded because the VPN2
+        VRF imports VPN routes with RT1. PE2 triggers the mechanism only when
+        the prefix limits for both the VPN1 and VPN2 VRFs are exceeded.<a href="#appendix-A.1-8.1" class="pilcrow">¶</a></p>
+</aside>
+<ul class="normal ulEmpty">
+<li class="normal ulEmpty" id="appendix-A.1-9.1">
+            <p id="appendix-A.1-9.1.1">If a quota is configured for each &lt;RD31, source PE3&gt; tuple
+        imported into a VRF and each VRF has a prefix limit, when PE2 receives
+        VPN routes from its BGP peer, it performs the following actions:<a href="#appendix-A.1-9.1.1" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.1-9.1.2">
+<pre>
+S01. If (the VPN routes associated with the &lt;RD31, PE3&gt; tuple
+     exceed the quota) {
+S02.     If (the prefix limit of the VPN1 VRF is not exceeded) {
+S03.         PE2 sends a warning message to the operator, and the
+             VPN Prefix ORF mechanism is not triggered.
+S04.     } else {
+S05.         If (the prefix limit of the VPN2 VRF is not exceeded)
+             {
+S06.             PE2 does not trigger the VPN Prefix ORF mechanism
+                 and only performs VPN route filtering for the
+                 target VPN1 VRF, stopping the import of VPN
+                 routes associated with &lt;RD31, PE3&gt;.
+S07.         } else {
+S08.             PE2 generates a BGP ROUTE-REFRESH message
+                 containing a VPN Prefix ORF entry with the
+                 parameters (RD31, source PE = PE3, RTs = RT1 and
+                 RT2), and sends this entry to the RR. The RR
+                 processes the overload VPN routes based on the
+                 value of the O-bit.
+S09.         }
+S10.     }
+S11. }
+</pre><a href="#appendix-A.1-9.1.2" class="pilcrow">¶</a>
+</div>
+</li>
+        </ul>
+</section>
+</div>
+<section id="appendix-A.2">
+        <h3 id="name-scenario-2-the-same-rd-per-">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-scenario-2-the-same-rd-per-" class="section-name selfRef">Scenario 2: The Same RD (per VPN, Same on All PEs)</a>
+        </h3>
+<p id="appendix-A.2-1">In this scenario, PE1-PE4 and RR are iBGP peers. RD is allocated
+        per VPN. One/Multiple RTs are associated with the overload VPN routes
+        and are imported into different VRFs on other PEs. The network
+        topology is shown in <a href="#fig-scenario2" class="auto internal xref">Figure 7</a>.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+<span id="name-network-topology-of-scenario"></span><div id="fig-scenario2">
+<figure id="figure-7">
+          <div class="alignLeft art-text artwork" id="appendix-A.2-2.1">
+<pre>
++----------------------------------------------------------------+
+|                                                                |
+|                                                                |
+|    +-------+                                       +-------+   |
+|    |  PE1  +----------------+    +-----------------+  PE4  |   |
+|    +-------+                |    |                 +-------+   |
+| VPN1(RD1,RT1)               |    |               VPN2(RD2,RT2) |
+| VPN2(RD2,RT2)               |    |                             |
+|                           +-+----+-+                           |
+|                           |   RR   |                           |
+|                           +-+----+-+                           |
+|                             |    |                             |
+|                             |    |                             |
+|    +-------+                |    |                 +-------+   |
+|    |  PE2  +----------------+    +-----------------+  PE3  |   |
+|    +-------+                                       +-------+   |
+| VPN1(RD1,RT1)                                VPN1(RD1,RT1,RT2) |
+|                                              VPN2(RD2,RT2)     |
+|                                                                |
+|                             AS 100                             |
+|                                                                |
++----------------------------------------------------------------+
+</pre>
+</div>
+<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
+<a href="#name-network-topology-of-scenario" class="selfRef">Network Topology of Scenario 2</a>
+          </figcaption></figure>
+</div>
+<p id="appendix-A.2-3">When PE3 sends an excessive number of VPN routes associated with
+        RD1, RT1, and RT2, and both PE1 and PE2 import VPN routes with RT1, the
+        process of overload VPN routes can affect the performance of the VRFs
+        on PEs.<a href="#appendix-A.2-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="olPercent" id="appendix-A.2-4">
+        <dt>a)</dt>
+<dd id="appendix-A.2-4.1">
+            <p id="appendix-A.2-4.1.1">PE1<a href="#appendix-A.2-4.1.1" class="pilcrow">¶</a></p>
+<p id="appendix-A.2-4.1.2">If no quota value is set on PE1 and each VRF on PE1 has a prefix
+        limit, PE1 does not directly trigger the VPN Prefix ORF mechanism when
+        the prefix limit of the VPN1 VRF is exceeded, because the VPN2 VRF
+        imports VPN routes with RT2. This case is similar to that of PE2
+        without a quota in Scenario 1, with modifications as follows:<a href="#appendix-A.2-4.1.2" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.2-4.1.3">
+<pre>
+S02.     PE1 sends a VPN Prefix ORF message to the RR and a
+         warning message to the operator. The VPN Prefix ORF
+         message specifies the RD set to RD1, the RT values
+         set to RT1 and RT2, and the source PE identified as
+         PE3. The RR processes the overload VPN routes and
+         controls the number of VPN routes based on the value
+         of the O-bit.
+</pre><a href="#appendix-A.2-4.1.3" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-4.1.4">If a quota is configured for each &lt;RD1, source PE3&gt; tuple
+        imported into a VRF and each VRF has a prefix limit, this case is
+        similar to that of PE2 with a quota in Scenario 1, with modifications
+        as follows:<a href="#appendix-A.2-4.1.4" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.2-4.1.5">
+<pre>
+S08.             PE1 generates a BGP ROUTE-REFRESH message
+                 containing a VPN Prefix ORF entry with the
+                 parameters (RD1, source PE = PE3, RTs = RT1
+                 and RT2), and sends this entry to the RR. The RR
+                 processes the overload VPN routes based on the
+                 value of the O-bit.
+</pre><a href="#appendix-A.2-4.1.5" class="pilcrow">¶</a>
+</div>
+</dd>
+          <dd class="break"></dd>
+<dt>b)</dt>
+<dd id="appendix-A.2-4.2">
+            <p id="appendix-A.2-4.2.1">PE2<a href="#appendix-A.2-4.2.1" class="pilcrow">¶</a></p>
+<p id="appendix-A.2-4.2.2">If no quota value is set on PE2 and each VRF on PE2 has a prefix
+        limit, since only the VPN1 VRF needs to import VPN routes with RT1,
+        this case is similar to that of PE1 without a quota in Scenario 1,
+        with modifications as follows:<a href="#appendix-A.2-4.2.2" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.2-4.2.3">
+<pre>
+S02.     PE2 sends a VPN Prefix ORF message to the RR and a
+         warning message to the operator. The VPN Prefix ORF
+         message specifies the RD set to RD1, the RT values set
+         to RT1 and RT2, and the source PE identified as PE3.
+         The RR processes the overload VPN routes and controls
+         the number of VPN routes based on the value of the
+         O-bit.
+</pre><a href="#appendix-A.2-4.2.3" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-4.2.4">If a quota is configured for each &lt;RD1, source PE3&gt; tuple
+        imported into a VRF and each VRF has a prefix limit, this case is
+        similar to that of PE1 with a quota in Scenario 1, with modifications
+        as follows:<a href="#appendix-A.2-4.2.4" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="appendix-A.2-4.2.5">
+<pre>
+S05.         PE2 generates a BGP ROUTE-REFRESH message containing
+             a VPN Prefix ORF entry with the parameters (RD1,
+             source PE = PE3, RTs = RT1 and RT2), and sends this
+             entry to the RR. The RR processes the overload VPN
+             routes based on the value of the O-bit.
+</pre><a href="#appendix-A.2-4.2.5" class="pilcrow">¶</a>
+</div>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</section>
+</div>
+<div id="app-applicability">
+<section id="appendix-B">
+      <h2 id="name-applicability">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-applicability" class="section-name selfRef">Applicability</a>
+      </h2>
+<p id="appendix-B-1">Using Scenario 1 in <a href="#app-scenario1" class="auto internal xref">Appendix A.1</a>, this section demonstrates how to
+      determine each field when the sender generates a VPN Prefix ORF entry.
+      Assume an IPv4 network. When the VPN Prefix ORF mechanism is triggered
+      on PE1, PE1 generates a VPN Prefix ORF entry that contains the following
+      information:<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="appendix-B-2.1">
+          <p id="appendix-B-2.1.1">AFI is equal to IPv4<a href="#appendix-B-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.2">
+          <p id="appendix-B-2.2.1">SAFI is equal to MPLS-labeled VPN address<a href="#appendix-B-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.3">
+          <p id="appendix-B-2.3.1">When-to-refresh is equal to IMMEDIATE<a href="#appendix-B-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.4">
+          <p id="appendix-B-2.4.1">ORF Type is equal to VPN Prefix ORF<a href="#appendix-B-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.5">
+          <p id="appendix-B-2.5.1">Length of ORF entries is equal to 31<a href="#appendix-B-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.6">
+          <p id="appendix-B-2.6.1">Action is equal to ADD<a href="#appendix-B-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.7">
+          <p id="appendix-B-2.7.1">Match is equal to DENY<a href="#appendix-B-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.8">
+          <p id="appendix-B-2.8.1">Overload VPN routes process method is equal to 0<a href="#appendix-B-2.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.9">
+          <p id="appendix-B-2.9.1">Sequence is equal to 1<a href="#appendix-B-2.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.10">
+          <p id="appendix-B-2.10.1">Length is equal to 24<a href="#appendix-B-2.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.11">
+          <p id="appendix-B-2.11.1">Route Distinguisher is equal to RD31<a href="#appendix-B-2.11.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="compact" id="appendix-B-2.12">
+          <p id="appendix-B-2.12.1">Optional TLV:<a href="#appendix-B-2.12.1" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="appendix-B-2.12.2.1">
+              <p id="appendix-B-2.12.2.1.1">Type is equal to 1 (Source PE TLV)<a href="#appendix-B-2.12.2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="compact" id="appendix-B-2.12.2.2">
+              <p id="appendix-B-2.12.2.2.1">Length is equal to 4<a href="#appendix-B-2.12.2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="compact" id="appendix-B-2.12.2.3">
+              <p id="appendix-B-2.12.2.3.1">value is equal to PE3's IPv4 address<a href="#appendix-B-2.12.2.3.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="compact" id="appendix-B-2.12.2.4">
+              <p id="appendix-B-2.12.2.4.1">Type is equal to 4 (Route Target TLV)<a href="#appendix-B-2.12.2.4.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="compact" id="appendix-B-2.12.2.5">
+              <p id="appendix-B-2.12.2.5.1">Length is equal to 8<a href="#appendix-B-2.12.2.5.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="compact" id="appendix-B-2.12.2.6">
+              <p id="appendix-B-2.12.2.6.1">value is equal to RT1<a href="#appendix-B-2.12.2.6.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+</li>
+      </ul>
+</section>
+</div>
+<section id="appendix-C">
+      <h2 id="name-acknowledgements">
+<a href="#name-acknowledgements" class="section-name selfRef">Acknowledgements</a>
+      </h2>
+<p id="appendix-C-1"><span class="contact-name">Jeffrey Haas</span>, <span class="contact-name">Robert Raszuk</span>,
+      <span class="contact-name">Jim Uttaro</span>, <span class="contact-name">Jakob Heitz</span>,
+      <span class="contact-name">Jeff Tantsura</span>, <span class="contact-name">Rajiv Asati</span>,
+      <span class="contact-name">John E. Drake</span>, <span class="contact-name">Gert Doering</span>,
+      <span class="contact-name">Shuanglong Chen</span>, <span class="contact-name">Enke Chen</span>,
+      <span class="contact-name">Srihari Sangli</span>, and <span class="contact-name">Igor Malyushkin</span>
+      are thanked for their valuable comments on this document.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-C-2">Thanks to <span class="contact-name">Qian Wang</span> and <span class="contact-name">Penglun Zhang</span>
+      for their development work on the FRR-based implementation of the
+      technical solution described in this document.<a href="#appendix-C-2" class="pilcrow">¶</a></p>
+</section>
+<section id="appendix-D">
+      <h2 id="name-contributors">
+<a href="#name-contributors" class="section-name selfRef">Contributors</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Shunwan Zhuang</span></div>
+<div dir="auto" class="left"><span class="org">Huawei Technologies</span></div>
+<div dir="auto" class="left"><span class="street-address">Huawei Building, No.156 Beiqing Rd.</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">100095</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:zhuangshunwan@huawei.com" class="email">zhuangshunwan@huawei.com</a>
+</div>
+</address>
+</section>
+<div id="authors-addresses">
+<section id="appendix-E">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Wei Wang</span></div>
+<div dir="auto" class="left"><span class="org">China Telecom</span></div>
+<div dir="auto" class="left"><span class="street-address">Beiqijia Town, Changping District</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">102209</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:wangw36@chinatelecom.cn" class="email">wangw36@chinatelecom.cn</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Aijun Wang</span></div>
+<div dir="auto" class="left"><span class="org">China Telecom</span></div>
+<div dir="auto" class="left"><span class="street-address">Beiqijia Town, Changping District</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">102209</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:wangaj3@chinatelecom.cn" class="email">wangaj3@chinatelecom.cn</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Haibo Wang</span></div>
+<div dir="auto" class="left"><span class="org">Huawei Technologies</span></div>
+<div dir="auto" class="left"><span class="street-address">Huawei Building, No.156 Beiqing Rd.</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">100095</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:rainsword.wang@huawei.com" class="email">rainsword.wang@huawei.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Gyan S. Mishra</span></div>
+<div dir="auto" class="left"><span class="org">Verizon Inc.</span></div>
+<div dir="auto" class="left"><span class="street-address">13101 Columbia Pike</span></div>
+<div dir="auto" class="left">
+<span class="locality">Silver Spring</span>, <span class="region">MD</span> <span class="postal-code">20904</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">United States of America</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:hayabusagsm@gmail.com" class="email">hayabusagsm@gmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Jie Dong</span></div>
+<div dir="auto" class="left"><span class="org">Huawei Technologies</span></div>
+<div dir="auto" class="left"><span class="street-address">Huawei Building, No.156 Beiqing Rd.</span></div>
+<div dir="auto" class="left"><span class="locality">Beijing</span></div>
+<div dir="auto" class="left"><span class="postal-code">100095</span></div>
+<div dir="auto" class="left"><span class="country-name">China</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:jie.dong@huawei.com" class="email">jie.dong@huawei.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
